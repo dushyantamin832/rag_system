@@ -1,0 +1,100 @@
+#######################################
+# General
+#######################################
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+*.swo
+.env
+.env.*
+!.env.example
+
+#######################################
+# Node / React / JavaScript
+#######################################
+node_modules/
+dist/
+build/
+.next/
+out/
+.cache/
+coverage/
+
+# Vite
+.vite/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Lock files (optional — keep if you want reproducible installs)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+#######################################
+# Python
+#######################################
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Type checking
+.mypy_cache/
+.pyre/
+.pytype/
+
+# Jupyter
+.ipynb_checkpoints/
+
+#######################################
+# FastAPI / Django specific
+#######################################
+# SQLite DB
+*.sqlite3
+db.sqlite3
+
+# Uvicorn
+uvicorn.log
+
+#######################################
+# IDE / Editor
+#######################################
+.vscode/
+.idea/
+*.iml
+
+#######################################
+# Docker
+#######################################
+*.pid
+docker-compose.override.yml
+
+#######################################
+# OS Generated
+#######################################
+.DS_Store
+.AppleDouble
+.LSOverride
