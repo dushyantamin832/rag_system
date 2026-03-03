@@ -179,13 +179,14 @@ async def chat(request: ChatRequest):
     try:
         # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
-        
+        log.info(f"session_id  ={session_id}")
         # Get response from RAG engine
         result = await rag_engine.chat(
             query=request.query,
             session_id=session_id,
             top_k=request.top_k
         )
+        log.info(f"Result  ={result}")
         
         processing_time = time.time() - start_time
         log.info(f"hey processing_time ={processing_time}")

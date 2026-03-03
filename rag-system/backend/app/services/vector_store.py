@@ -10,7 +10,7 @@ import chromadb
 from chromadb.config import Settings as ChromaSettings
 
 from ..config import settings
-
+from ..common.logger import log
 
 class VectorStore:
     """ChromaDB-based vector store for document embeddings."""

@@ -326,3 +326,5 @@ MIT License - feel free to use for your own projects!
 | After `stop`      | `docker-compose start`         |
 | After code change | `docker-compose up -d --build` |
 | View logs         | `docker-compose logs -f`       |
+<!-- docker exec -it rag-ollama ollama pull mistral
+docker exec -it rag-ollama ollama pull nomic-embed-text -->

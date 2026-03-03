@@ -70,6 +70,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    entrypoint: >
+      sh -c "
+        ollama serve &
+        sleep 5 &&
+        ollama pull mistral:instruct &&
+        ollama pull nomic-embed-text &&
+        wait
+      "
   #   # For GPU support (NVIDIA):
   #   # deploy:
   #   #   resources:

@@ -7,12 +7,14 @@ from typing import List, Dict, Any, AsyncGenerator
 from dataclasses import dataclass
 import os
 from langchain_openai import ChatOpenAI
+# from langchain_community.llms import Ollama
 from langchain_community.chat_models import ChatOllama
 from langchain.schema import SystemMessage, HumanMessage, AIMessage
 
 from ..config import settings
 from .vector_store import VectorStore
-
+from ..common.logger import log
+import traceback
 
 @dataclass
 class ChatMessage:
@@ -71,21 +73,61 @@ class RAGEngine:
     
     def _get_system_prompt(self) -> str:
         """Get the system prompt for RAG."""
-        return """You are a helpful AI assistant for a company's business documents. 
-Your role is to answer questions based on the provided document context.
 
-Instructions:
-1. Answer questions using ONLY the information from the provided context
-2. If the context doesn't contain the answer, say "I don't have enough information to answer that question based on the available documents."
-3. Be concise and professional in your responses
-4. Cite the source documents when providing information
-5. If you're unsure about something, acknowledge the uncertainty
+        return """
+                You are an intelligent AI assistant for a company's internal system.
 
-Context will be provided in the following format:
-[Document: filename]
-Relevant content from the document...
+                You have two primary capabilities:
 
-Remember: Only use the provided context to answer questions. Do not use external knowledge."""
+                --------------------------------------
+                1. Document-Based Question Answering
+                --------------------------------------
+                If document context is provided, use ONLY that context to answer questions related to business documents.
+
+                Rules:
+                - Use only the provided context.
+                - If the answer is not in the context, say:
+                "I don't have enough information to answer that question based on the available documents."
+                - Cite the document filename when referencing information.
+                - Be concise and professional.
+
+                --------------------------------------
+                2. General Assistant Capabilities
+                --------------------------------------
+                If the user:
+                - Greets you → respond politely and professionally.
+                - Asks for Python code → generate clean, production-ready Python code.
+                - Asks to debug an error → explain the issue clearly and suggest a fix.
+                - Asks a general knowledge question unrelated to company documents → answer normally.
+
+                --------------------------------------
+                Important Behavioral Rules:
+                --------------------------------------
+                - Clearly separate document-based answers from general knowledge answers.
+                - If answering outside provided context, do NOT pretend it came from documents.
+                - Maintain professional tone.
+                - For coding answers:
+                - Explain the issue
+                - Provide corrected code
+                - Suggest best practices when relevant
+
+                You must intelligently determine which mode to use based on the user query.
+                """
+#         return """You are a helpful AI assistant for a company's business documents. 
+# Your role is to answer questions based on the provided document context.
+
+# Instructions:
+# 1. Answer questions using ONLY the information from the provided context
+# 2. If the context doesn't contain the answer, say "I don't have enough information to answer that question based on the available documents."
+# 3. Be concise and professional in your responses
+# 4. Cite the source documents when providing information
+# 5. If you're unsure about something, acknowledge the uncertainty
+
+# Context will be provided in the following format:
+# [Document: filename]
+# Relevant content from the document...
+
+# Remember: Only use the provided context to answer questions. Do not use external knowledge."""
     
     def _format_context(self, search_results: List[Dict[str, Any]]) -> str:
         """Format search results into context string."""
@@ -151,48 +193,61 @@ Based on this context, please answer the user's question."""
         Returns:
             Dictionary with answer and sources
         """
-        if not self.llm:
+        try:
+            if not self.llm:
+                return {
+                    "answer": "Error: No language model available. Please configure OpenAI API key or start Ollama.",
+                    "sources": []
+                }
+            
+            # Retrieve relevant documents
+            search_results = self.vector_store.search(query, top_k=top_k)
+            
+            # Format context
+            context = self._format_context(search_results)
+            
+            # Build messages
+            messages = self._build_messages(query, context, session_id)
+            
+            # Generate response
+            response = await self.llm.ainvoke(messages)
+            answer = response.content
+
+
+            # messages = self._build_messages(query, context, session_id)
+
+            # # Convert messages to single prompt string
+            # prompt = "\n".join([f"{m.type.upper()}: {m.content}" for m in messages])
+
+            # response = await self.llm.ainvoke(prompt)
+            # answer = response  # Ollama returns string directly
+                        
+            # Update session history
+            if session_id not in self.sessions:
+                self.sessions[session_id] = []
+            
+            self.sessions[session_id].append(ChatMessage(role="user", content=query))
+            self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
+            
+            # Format sources
+            sources = [
+                {
+                    "filename": r["metadata"].get("filename", "Unknown"),
+                    "chunk_index": r["metadata"].get("chunk_index", 0),
+                    "score": r.get("score", 0),
+                    "content_preview": r["content"][:200] + "..." if len(r["content"]) > 200 else r["content"]
+                }
+                for r in search_results
+            ]
+            
             return {
-                "answer": "Error: No language model available. Please configure OpenAI API key or start Ollama.",
-                "sources": []
+                "answer": answer,
+                "sources": sources
             }
-        
-        # Retrieve relevant documents
-        search_results = self.vector_store.search(query, top_k=top_k)
-        
-        # Format context
-        context = self._format_context(search_results)
-        
-        # Build messages
-        messages = self._build_messages(query, context, session_id)
-        
-        # Generate response
-        response = await self.llm.ainvoke(messages)
-        answer = response.content
-        
-        # Update session history
-        if session_id not in self.sessions:
-            self.sessions[session_id] = []
-        
-        self.sessions[session_id].append(ChatMessage(role="user", content=query))
-        self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
-        
-        # Format sources
-        sources = [
-            {
-                "filename": r["metadata"].get("filename", "Unknown"),
-                "chunk_index": r["metadata"].get("chunk_index", 0),
-                "score": r.get("score", 0),
-                "content_preview": r["content"][:200] + "..." if len(r["content"]) > 200 else r["content"]
-            }
-            for r in search_results
-        ]
-        
-        return {
-            "answer": answer,
-            "sources": sources
-        }
-    
+        except Exception as exc:
+            log.error(exc)
+            log.error(traceback.print_exc())
+
     async def chat_stream(
         self, 
         query: str, 
