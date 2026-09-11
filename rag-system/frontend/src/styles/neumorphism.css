@@ -1,0 +1,184 @@
+/* Neumorphism (Soft UI) design tokens — light + dark.
+ * Extruded/raised surfaces + pressed/sunken states via paired shadows.
+ * Body text kept at >=4.5:1 contrast; shadows never the only state signal.
+ */
+
+:root {
+  --neu-bg: #e0e5ec;
+  --neu-bg-soft: #e8edf3;
+  --neu-text: #3a3f4b;
+  --neu-muted: #6b7280;
+  --neu-accent: #4a6cf7;
+  --neu-accent-soft: #dbe4ff;
+  --neu-success: #16a34a;
+  --neu-warning: #d97706;
+  --neu-danger: #dc2626;
+  --neu-shadow-dark: #b8bcc4;
+  --neu-shadow-light: #ffffff;
+  --neu-radius: 1.25rem;
+}
+
+.dark {
+  --neu-bg: #2a2e37;
+  --neu-bg-soft: #323744;
+  --neu-text: #e6e9f0;
+  --neu-muted: #9aa3b2;
+  --neu-accent: #7c9aff;
+  --neu-accent-soft: #3a4560;
+  --neu-success: #4ade80;
+  --neu-warning: #fbbf24;
+  --neu-danger: #f87171;
+  --neu-shadow-dark: #1a1d23;
+  --neu-shadow-light: #3d434f;
+}
+
+.neu-root {
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.neu-raised {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  box-shadow: 8px 8px 16px var(--neu-shadow-dark), -8px -8px 16px var(--neu-shadow-light);
+  border: 1px solid transparent;
+}
+
+.neu-flat {
+  background: var(--neu-bg-soft);
+  border-radius: var(--neu-radius);
+  box-shadow: 4px 4px 10px var(--neu-shadow-dark), -4px -4px 10px var(--neu-shadow-light);
+}
+
+.neu-pressed,
+.neu-inset {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  box-shadow: inset 6px 6px 12px var(--neu-shadow-dark), inset -6px -6px 12px var(--neu-shadow-light);
+}
+
+.neu-btn {
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  border-radius: 1rem;
+  box-shadow: 5px 5px 10px var(--neu-shadow-dark), -5px -5px 10px var(--neu-shadow-light);
+  transition: box-shadow 0.15s ease, transform 0.15s ease, background 0.2s ease;
+  font-weight: 600;
+}
+.neu-btn:hover:not(:disabled) {
+  box-shadow: 7px 7px 14px var(--neu-shadow-dark), -7px -7px 14px var(--neu-shadow-light);
+  transform: translateY(-1px);
+}
+.neu-btn:active:not(:disabled),
+.neu-btn[aria-pressed="true"] {
+  box-shadow: inset 4px 4px 8px var(--neu-shadow-dark), inset -4px -4px 8px var(--neu-shadow-light);
+  transform: translateY(0);
+}
+.neu-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: 3px 3px 6px var(--neu-shadow-dark), -3px -3px 6px var(--neu-shadow-light);
+}
+.neu-btn-primary {
+  background: linear-gradient(145deg, #5577ff, #3f5ef0);
+  color: #fff;
+  box-shadow: 5px 5px 12px var(--neu-shadow-dark), -3px -3px 8px var(--neu-shadow-light);
+}
+.neu-btn-primary:active:not(:disabled) {
+  box-shadow: inset 4px 4px 10px rgba(0, 0, 0, 0.35);
+}
+.dark .neu-btn-primary {
+  background: linear-gradient(145deg, #5d84ff, #4a6cf7);
+}
+
+.neu-input {
+  background: var(--neu-bg) !important;
+  color: var(--neu-text) !important;
+  border: none !important;
+  border-radius: 1rem !important;
+  box-shadow: inset 4px 4px 8px var(--neu-shadow-dark), inset -4px -4px 8px var(--neu-shadow-light) !important;
+}
+.neu-input::placeholder {
+  color: var(--neu-muted);
+}
+.neu-input:focus-visible {
+  outline: 3px solid var(--neu-accent) !important;
+  outline-offset: 2px;
+}
+
+.neu-avatar {
+  box-shadow: 3px 3px 6px var(--neu-shadow-dark), -3px -3px 6px var(--neu-shadow-light);
+}
+
+.neu-bubble-user {
+  background: linear-gradient(145deg, #5577ff, #4259d6);
+  color: #fff;
+  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
+  box-shadow: 5px 5px 12px var(--neu-shadow-dark), -3px -3px 8px var(--neu-shadow-light);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.neu-bubble-assistant {
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  border-radius: 1.1rem 1.1rem 1.1rem 0.3rem;
+  box-shadow: inset 3px 3px 7px var(--neu-shadow-dark), inset -3px -3px 7px var(--neu-shadow-light);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.neu-progress-track {
+  background: var(--neu-bg);
+  border-radius: 999px;
+  box-shadow: inset 3px 3px 6px var(--neu-shadow-dark), inset -3px -3px 6px var(--neu-shadow-light);
+  overflow: hidden;
+}
+.neu-progress-fill {
+  background: linear-gradient(90deg, #4a6cf7, #7c5cff);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.neu-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.neu-scroll::-webkit-scrollbar-thumb {
+  background: var(--neu-shadow-dark);
+  border-radius: 8px;
+}
+.neu-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.neu-badge {
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  box-shadow: 3px 3px 6px var(--neu-shadow-dark), -3px -3px 6px var(--neu-shadow-light);
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  white-space: nowrap;
+}
+.neu-badge-processing {
+  color: var(--neu-warning);
+}
+.neu-badge-ready {
+  color: var(--neu-success);
+}
+.neu-badge-failed {
+  color: var(--neu-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neu-btn,
+  .neu-progress-fill,
+  .neu-root {
+    transition: none;
+  }
+}

@@ -37,9 +37,17 @@ app.add_middleware(
 )
 
 # Initialize services
-doc_processor = DocumentProcessor()
+doc_processor = DocumentProcessor(
+    chunk_size=settings.CHUNK_SIZE,
+    chunk_overlap=settings.CHUNK_OVERLAP,
+)
 vector_store = VectorStore()
 rag_engine = RAGEngine(vector_store)
+
+# In-memory registry for background ingestion tasks.
+# Merged into GET /documents so the UI can poll without manual refresh.
+# {doc_id: {id, filename, upload_date, status, progress, stage, chunk_count, error}}
+processing_tasks: dict = {}
 
 # Ensure upload directory exists
 UPLOAD_DIR = Path(settings.UPLOAD_DIR)
@@ -123,11 +131,24 @@ async def upload_document(
     doc_id = str(uuid.uuid4())
     safe_filename = f"{doc_id}_{file.filename}"
     file_path = UPLOAD_DIR / safe_filename
+    upload_date = datetime.now().isoformat()
     
     try:
         # Save uploaded file
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
+
+        # Register task BEFORE background work starts so polling sees it.
+        processing_tasks[doc_id] = {
+            "id": doc_id,
+            "filename": file.filename,
+            "upload_date": upload_date,
+            "status": "processing",
+            "progress": 5,
+            "stage": "Queued for text extraction",
+            "chunk_count": 0,
+            "error": None,
+        }
         
         log.info("started processing the doc")
         # Process document in background
@@ -141,7 +162,7 @@ async def upload_document(
         return DocumentInfo(
             id=doc_id,
             filename=file.filename,
-            upload_date=datetime.now().isoformat(),
+            upload_date=upload_date,
             status="processing"
         )
         
@@ -153,8 +174,33 @@ async def upload_document(
 
 @app.get("/documents", response_model=List[DocumentInfo], tags=["Documents"])
 async def list_documents():
-    """List all uploaded documents."""
-    return vector_store.list_documents()
+    """List all uploaded documents, including in-progress uploads."""
+    stored = vector_store.list_documents()
+    stored_ids = {d["id"] for d in stored}
+    # Merge pending tasks that haven't landed in ChromaDB yet.
+    pending = [
+        DocumentInfo(
+            id=t["id"],
+            filename=t["filename"],
+            upload_date=t["upload_date"],
+            status=t["status"],
+            chunk_count=t.get("chunk_count", 0),
+        )
+        for t in processing_tasks.values()
+        if t["id"] not in stored_ids and t["status"] in ("processing", "failed")
+    ]
+    return [*pending, *stored]
+
+
+@app.get("/documents/{doc_id}/status", tags=["Documents"])
+async def get_document_status(doc_id: str):
+    """Poll ingestion progress for a single document (no manual refresh needed)."""
+    if doc_id in processing_tasks:
+        return processing_tasks[doc_id]
+    for doc in vector_store.list_documents():
+        if doc["id"] == doc_id:
+            return {**doc, "progress": 100, "stage": "Ready", "error": None}
+    raise HTTPException(status_code=404, detail=f"Document {doc_id} not found")
 
 
 @app.delete("/documents/{doc_id}", tags=["Documents"])
@@ -162,6 +208,13 @@ async def delete_document(doc_id: str):
     """Delete a document and its embeddings."""
     try:
         vector_store.delete_document(doc_id)
+        processing_tasks.pop(doc_id, None)
+        # Remove uploaded files matching {doc_id}_* pattern
+        for f in UPLOAD_DIR.glob(f"{doc_id}_*"):
+            try:
+                f.unlink()
+            except Exception:
+                pass
         return {"message": f"Document {doc_id} deleted successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Deletion failed: {str(e)}")
@@ -242,22 +295,44 @@ async def get_stats():
 # Background task for document processing
 def process_document_task(doc_id: str, file_path: str, original_filename: str):
     """Process document in background task."""
+    def _set(progress: int, stage: str, chunk_count: int = 0):
+        if doc_id in processing_tasks:
+            processing_tasks[doc_id].update(
+                {"progress": progress, "stage": stage, "chunk_count": chunk_count}
+            )
+
     try:
+        _set(15, "Extracting text")
         # Extract text from document
         chunks = doc_processor.process_file(file_path, doc_id)
-        
+
+        _set(65, f"Embedding {len(chunks)} chunks", chunk_count=len(chunks))
         # Add to vector store
         vector_store.add_document(
             doc_id=doc_id,
             filename=original_filename,
             chunks=chunks
         )
-        
+
         log.info(f"Document {doc_id} processed successfully with {len(chunks)} chunks")
+        # Mark complete; keep briefly so polling UI sees 100% before it
+        # disappears into the vector-store listing.
+        if doc_id in processing_tasks:
+            processing_tasks[doc_id].update(
+                {
+                    "status": "processed",
+                    "progress": 100,
+                    "stage": "Ready",
+                    "chunk_count": len(chunks),
+                }
+            )
         
     except Exception as e:
         log.info(f"Error processing document {doc_id}: {str(e)}")
-        raise
+        if doc_id in processing_tasks:
+            processing_tasks[doc_id].update(
+                {"status": "failed", "stage": "Processing failed", "error": str(e)}
+            )
 
 
 def get_directory_size(path: Path) -> int:
