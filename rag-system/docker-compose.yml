@@ -13,9 +13,14 @@ services:
     environment:
       # - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       # - OPENAI_MODEL=${OPENAI_MODEL:-gpt-3.5-turbo}
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - OLLAMA_LLM_MODEL=mistral:instruct
-      - OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+      # Native Ollama on Mac Mini M4 (Metal-accelerated, fastest).
+      # Backend in Docker reaches host Ollama via host.docker.internal.
+      # Override with OLLAMA_BASE_URL=http://ollama:11434 only when using
+      # the opt-in docker-ollama profile below (CPU-only, slower on Mac).
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_LLM_MODEL=${OLLAMA_LLM_MODEL:-phi4-mini:3.8b}
+      - OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
       - CHROMA_DB_PATH=/app/chroma_db
       - UPLOAD_DIR=/app/uploads
       - DEBUG=${DEBUG:-false}
@@ -54,13 +59,19 @@ services:
       retries: 3
       start_period: 10s
 
-  # Optional: Ollama for local LLM (uncomment if needed)
+  # Opt-in Docker Ollama (CPU-only on Mac, slower). Native Ollama on the
+  # Mac Mini M4 is the default. Start this only with:
+  #   docker compose --profile docker-ollama up -d
+  # and set OLLAMA_BASE_URL=http://ollama:11434.
   ollama:
     image: ollama/ollama:latest
     container_name: rag-ollama
     restart: unless-stopped
+    profiles: ["docker-ollama"]
     ports:
       - "11434:11434"
+    environment:
+      - OLLAMA_KEEP_ALIVE=30m
     volumes:
       - ./volumes/ollama:/root/.ollama
     networks:
@@ -74,7 +85,7 @@ services:
       sh -c "
         ollama serve &
         sleep 5 &&
-        ollama pull mistral:instruct &&
+        ollama pull phi4-mini:3.8b &&
         ollama pull nomic-embed-text &&
         wait
       "

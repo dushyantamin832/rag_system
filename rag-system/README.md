@@ -26,22 +26,26 @@ A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for
 │   React Frontend │────▶│  FastAPI Backend │────▶│   ChromaDB      │
 │   (Port 3000)   │     │   (Port 8000)    │     │  (Vector Store) │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
-                               │
-                               ▼
-                        ┌─────────────────┐
-                        │  Document       │
-                        │  Processor      │
-                        │  (PDF/DOCX/TXT) │
-                        └─────────────────┘
-                               │
-                               ▼
-                        ┌─────────────────┐
-                        │  OpenAI /       │
-                        │  Local LLM      │
-                        │  (Embeddings +  │
-                        │   Generation)   │
-                        └─────────────────┘
+                                │
+                                ▼
+                         ┌─────────────────┐
+                         │  Document       │
+                         │  Processor      │
+                         │  (PDF/DOCX/TXT) │
+                         └─────────────────┘
+                                │
+                                ▼
+                         ┌─────────────────┐
+                         │  Native Ollama  │
+                         │  on Mac Mini M4 │
+                         │  phi4-mini:3.8b │
+                         │  + nomic-embed  │
+                         └─────────────────┘
 ```
+
+Strictly docs-only: grounded answers cite filenames; misses return exactly
+`"I couldn't find that in your documents."` (no general-knowledge fallback).
+Greetings / `hi i need help` get a brief friendly reply with no retrieval.
 
 ## 🚀 Quick Start
 
@@ -49,7 +53,8 @@ A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for
 
 - [Docker](https://docs.docker.com/get-docker/) (v20.10+)
 - [Docker Compose](https://docs.docker.com/compose/install/) (v2.0+)
-- OpenAI API Key (recommended) or Ollama for local models
+- [Ollama](https://ollama.com/) >= 0.5.13 installed **natively on the Mac** (Metal-accelerated; Docker Ollama is CPU-only and slower)
+- OpenAI API Key (optional fallback only; default is local Ollama)
 
 ### 1. Clone and Setup
 
@@ -60,33 +65,24 @@ cd rag-system
 
 # Copy environment file
 cp .env.example .env
-
-# Edit .env and add your OpenAI API key
-nano .env
 ```
 
-### 2. Configure Environment
+### 2. Start native Ollama on the Mac host (Metal, fastest)
 
-Edit the `.env` file:
-
-```env
-# Required: OpenAI API Key
-OPENAI_API_KEY=sk-your-api-key-here
-
-# Optional: Change the model
-OPENAI_MODEL=gpt-3.5-turbo
-
-# Frontend API URL
-VITE_API_URL=http://localhost:8000
+```bash
+brew install ollama
+OLLAMA_KEEP_ALIVE=30m ollama serve &
+ollama pull phi4-mini:3.8b
+ollama pull nomic-embed-text
 ```
+
+Backend in Docker reaches host Ollama via `http://host.docker.internal:11434`
+(already the default `OLLAMA_BASE_URL` in `docker-compose.yml`).
 
 ### 3. Start the Application
 
 ```bash
 # Build and start all services
-docker-compose up --build
-
-# Or run in detached mode
 docker-compose up -d --build
 ```
 
@@ -150,7 +146,7 @@ rag-system/
 
 ## 🔧 Configuration Options
 
-### Using OpenAI (Recommended)
+### Using OpenAI (optional fallback)
 
 ```env
 OPENAI_API_KEY=sk-your-key
@@ -158,11 +154,17 @@ OPENAI_MODEL=gpt-3.5-turbo
 OPENAI_EMBEDDING_MODEL=text-embedding-ada-002
 ```
 
-### Using Local Models (Ollama)
+### Using Local Models — native Ollama on Mac Mini M4 (default)
 
-1. Uncomment the Ollama service in `docker-compose.yml`
-2. Pull a model: `docker-compose exec ollama ollama pull llama2`
-3. Remove OpenAI API key from `.env`
+```env
+OLLAMA_BASE_URL=http://host.docker.internal:11434
+OLLAMA_LLM_MODEL=phi4-mini:3.8b
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+OLLAMA_KEEP_ALIVE=30m
+```
+
+Docker Ollama fallback (CPU-only, slower): `docker compose --profile docker-ollama up -d`
+with `OLLAMA_BASE_URL=http://ollama:11434`.
 
 ### Customizing Chunking
 
@@ -221,15 +223,17 @@ curl -X POST -F "file=@test.pdf" http://localhost:8000/documents/upload
 # Test chat
 curl -X POST \
   -H "Content-Type: application/json" \
-  -d '{"query": "What is this document about?", "top_k": 5}' \
+  -d '{"query": "What is this document about?", "top_k": 3}' \
   http://localhost:8000/chat
 ```
 
 ## 📊 Performance Considerations
 
+- **LLM**: `phi4-mini:3.8b` (3.8B) via native Metal Ollama is ~3-5x faster than 7B models on the M4; Docker Ollama is CPU-only — avoid it on Mac
+- **Misses are instant**: below-threshold queries return the docs-only refusal with no LLM call
 - **Chunk Size**: Smaller chunks = better retrieval, larger chunks = more context
-- **Top-K**: Higher values retrieve more documents but may add noise
-- **Embedding Model**: `text-embedding-ada-002` provides best quality
+- **Top-K**: default `3` (lower = faster, less noise); context capped at `MAX_CONTEXT_LENGTH=4000`, last 2 turns history
+- **Keep-alive**: `OLLAMA_KEEP_ALIVE=30m` avoids cold model reload per chat
 - **Vector DB**: ChromaDB is suitable for prototypes; consider Pinecone/Milvus for scale
 
 ## 🔒 Security Notes
@@ -282,9 +286,11 @@ cat .env
 
 **Slow responses**
 ```bash
-# Consider using OpenAI instead of local models
-# Reduce CHUNK_SIZE for faster embedding
-# Increase server resources
+# Prefer native Metal Ollama (phi4-mini:3.8b) over Docker Ollama on Mac
+ollama list  # must show phi4-mini:3.8b + nomic-embed-text
+# Check per-stage timing in backend logs: retrieval vs llm_time vs top_score
+docker-compose logs backend | grep -E "retrieval|llm_time"
+# Reduce top_k (default 3) or MAX_CONTEXT_LENGTH for faster prefill
 ```
 
 ### Getting Help

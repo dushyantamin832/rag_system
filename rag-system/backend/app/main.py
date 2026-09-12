@@ -58,7 +58,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 class ChatRequest(BaseModel):
     query: str = Field(..., description="User query")
     session_id: Optional[str] = Field(None, description="Chat session ID")
-    top_k: int = Field(5, description="Number of relevant documents to retrieve")
+    top_k: int = Field(3, description="Number of relevant documents to retrieve")
 
 
 class ChatResponse(BaseModel):

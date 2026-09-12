@@ -45,13 +45,31 @@ def test_get_stats():
 
 
 def test_chat_without_documents():
-    """Test chat endpoint with no documents."""
+    """Test chat endpoint with no documents (strictly docs-only refusal, no LLM call)."""
     response = client.post(
         "/chat",
-        json={"query": "What is AI?", "top_k": 5}
+        json={"query": "What is AI?", "top_k": 3}
     )
     assert response.status_code == 200
     data = response.json()
     assert "answer" in data
     assert "sources" in data
     assert "session_id" in data
+    assert data["sources"] == []
+    # Docs-only mode: must refuse, never answer from general knowledge.
+    assert data["answer"] in (
+        "I couldn't find that in your documents.",
+        "No documents have been uploaded yet. Please upload a document first.",
+    )
+    assert "general answer" not in data["answer"].lower()
+
+
+def test_smalltalk_intent_includes_greeting_help():
+    """Greeting+help must route to smalltalk (no retrieval, no refusal)."""
+    from ..main import rag_engine
+
+    assert rag_engine._classify_intent("hi") == "smalltalk"
+    assert rag_engine._classify_intent("hi i need help") == "smalltalk"
+    assert rag_engine._classify_intent("What can you do?") == "smalltalk"
+    assert rag_engine._classify_intent("What is AI?") == "document-seeking"
+    assert rag_engine._classify_intent("What is the refund policy?") == "document-seeking"

@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE: int = 50 * 1024 * 1024  # 50MB
     
     # RAG Settings
-    DEFAULT_TOP_K: int = 5
-    SIMILARITY_THRESHOLD: float = 0.7
+    DEFAULT_TOP_K: int = 3
+    SIMILARITY_THRESHOLD: float = 0.5
     MAX_CONTEXT_LENGTH: int = 4000
     
     # Local Model Settings (fallback if no OpenAI key)

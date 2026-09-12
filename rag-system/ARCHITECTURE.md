@@ -50,16 +50,21 @@
                                   Splitter
 ```
 
-### Chat Query Flow
+### Chat Query Flow (strictly docs-only)
 
 ```
 ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│  User    │───►│  Embed   │───►│  Search  │───►│  Build   │───►│ Generate │
-│  Query   │    │  Query   │    │  Vectors │    │  Context │    │ Response │
+│  User    │───►│ Classify │───►│  Embed   │───►│  Search  │───►│ Generate │
+│  Query   │    │ intent   │    │  Query   │    │  Vectors │    │ or Refuse│
 └──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
                      │               │               │               │
-                  Same as        Similarity      Top-K docs      LLM with
-                  documents      Search          + metadata      context
+                 smalltalk →     Same as        Similarity      top_score >=
+                 friendly      documents      Search (top_k=3)  threshold →
+                 1-2 lines,                       │             grounded answer
+                 no retrieval                  below →         with cites;
+                 no sources                instant refusal:    else exactly
+                                 "I couldn't find that in your documents."
+                                 (no LLM call, no general knowledge)
 ```
 
 ## Component Details
@@ -130,30 +135,27 @@
 
 ### 5. Embedding Models
 
-**Primary:** OpenAI text-embedding-ada-002
-- 1536 dimensions
-- High quality
-- Requires API key
+**Primary (Mac Mini M4 default):** nomic-embed-text via native Ollama
+- Runs on the Mac host with Metal acceleration
+- Backend in Docker reaches it at `http://host.docker.internal:11434`
+- Keeps query embedding fast; Docker Ollama is CPU-only and slower
 
-**Fallback:** all-MiniLM-L6-v2 (local)
-- 384 dimensions
-- No API required
-- Runs on CPU
+**Fallback:** OpenAI text-embedding-ada-002 (requires API key)
 
 ### 6. Language Models
 
-**Primary:** OpenAI GPT-3.5-turbo
-- Fast and cost-effective
-- Good for most use cases
+**Primary (Mac Mini M4 default):** phi4-mini:3.8b via native Ollama
+- 3.8B instruction-tuned, 2.5GB, fast on Apple Silicon (requires Ollama >= 0.5.13)
+- Strictly docs-only prompting: grounded answers with filename cites,
+  otherwise exactly `"I couldn't find that in your documents."` (no LLM call on miss)
+- Tuned for latency: `temperature=0`, `num_ctx=4096`, `num_predict=512`,
+  `keep_alive=30m`, `top_k=3`, context capped at `MAX_CONTEXT_LENGTH`, last 2 turns history
+- Smalltalk (greetings, `hi i need help`, capabilities) answered briefly with no retrieval
 
-**Alternative:** GPT-4
-- Higher quality
-- More expensive
+**Alternative:** OpenAI GPT-3.5/4 (requires API key)
 
-**Local Option:** Ollama (llama2, mistral)
-- Free to use
-- Requires GPU for good performance
-- Privacy-preserving
+**Opt-in Docker Ollama:** `docker compose --profile docker-ollama up -d` with
+`OLLAMA_BASE_URL=http://ollama:11434` — CPU-only on Mac, slower; kept for parity.
 
 ## API Endpoints
 
@@ -224,9 +226,22 @@ POST   /chat/stream   → Chat with RAG (stream)
 
 ## Deployment Options
 
-### Local Development
+### Local Development (Mac Mini M4, default)
+
 ```bash
-docker-compose up
+# 1. Native Ollama on the Mac host (Metal-accelerated)
+brew install ollama
+OLLAMA_KEEP_ALIVE=30m ollama serve &
+ollama pull phi4-mini:3.8b && ollama pull nomic-embed-text
+
+# 2. Backend + frontend in Docker (backend uses host Ollama)
+docker compose up -d --build
+```
+
+### Docker Ollama fallback (CPU-only, slower)
+
+```bash
+OLLAMA_BASE_URL=http://ollama:11434 docker compose --profile docker-ollama up -d
 ```
 
 ### Production (Docker Swarm)

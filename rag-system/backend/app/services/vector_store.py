@@ -51,23 +51,23 @@ class VectorStore:
                 )
                 self.embedding_provider = "openai"
             except Exception as e:
-                print(f"Failed to initialize OpenAI embeddings: {e}")
+                log.error(f"Failed to initialize OpenAI embeddings: {e}")
                 self._init_local_embeddings()
         else:
             self._init_local_embeddings()
     
     def _init_local_embeddings(self):
-        """Initialize local embedding model using Ollama (nomic-embed-text)."""
+        """Initialize local embedding model (nomic-embed-text via native Ollama)."""
         try:
             from langchain_community.embeddings import OllamaEmbeddings
 
             self.embedding_function = OllamaEmbeddings(
-                model=os.getenv("OLLAMA_EMBEDDING_MODEL"),
-                base_url=os.getenv("OLLAMA_BASE_URL"), # local Ollama
+                model=os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
+                base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
             )
 
             self.embedding_provider = "ollama"
-            print("Using Ollama embeddings: nomic-embed-text")
+            log.info("Using Ollama embeddings: nomic-embed-text")
 
         except Exception as e:
             raise Exception(f"Failed to initialize Ollama embeddings: {e}")

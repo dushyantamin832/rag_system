@@ -11,7 +11,7 @@
 # Use Ollama
 USE_OLLAMA=true
 # OLLAMA_BASE_URL=http://host.docker.internal:11434
-OLLAMA_BASE_URL=http://rag-ollama:11434
+OLLAMA_BASE_URL=http://ollama:11434
 OLLAMA_LLM_MODEL=mistral:instruct
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 

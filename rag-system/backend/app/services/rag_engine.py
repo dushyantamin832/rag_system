@@ -43,61 +43,72 @@ class RAGEngine:
                 )
                 self.llm_provider = "openai"
             except Exception as e:
-                print(f"Failed to initialize OpenAI: {e}")
+                log.error(f"Failed to initialize OpenAI: {e}")
                 self._init_local_llm()
         else:
             self._init_local_llm()
     
     def _init_local_llm(self):
-        """Initialize local LLM using locally running Ollama."""
+        """Initialize local LLM via Ollama (native on Mac Mini M4, Metal).
+
+        Env (injected by docker-compose.yml, bypass config.py by design):
+          OLLAMA_LLM_MODEL (default: phi4-mini:3.8b)
+          OLLAMA_BASE_URL  (default: http://localhost:11434;
+                            in Docker: http://host.docker.internal:11434)
+        """
+        model = os.getenv("OLLAMA_LLM_MODEL", "phi4-mini:3.8b")
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
         try:
-            self.llm = ChatOllama(
-                model=os.getenv("OLLAMA_LLM_MODEL"),   # your downloaded model
-                temperature=0.3,
-                base_url=os.getenv("OLLAMA_BASE_URL")  # local Ollama (NOT Docker)
-            )
+            # keep_alive avoids cold reload per chat; num_ctx/num_predict
+            # bound prefill/decode for lower latency on M4.
+            # Extra kwargs guarded for older langchain-community pins.
+            try:
+                self.llm = ChatOllama(
+                    model=model,
+                    temperature=0,
+                    base_url=base_url,
+                    num_ctx=4096,
+                    num_predict=512,
+                    keep_alive="30m",
+                )
+            except TypeError:
+                self.llm = ChatOllama(
+                    model=model,
+                    temperature=0,
+                    base_url=base_url,
+                )
 
             self.llm_provider = "ollama"
-            print("✅ Using local Ollama (mistral:instruct)")
+            self.llm_model = model
+            log.info(f"Using Ollama model={model} base_url={base_url}")
 
         except Exception as e:
-            print(f"Warning: No LLM available: {e}")
+            log.error(f"No LLM available: {e}")
             self.llm = None
             self.llm_provider = "none"
     
     def health_check(self) -> str:
         """Check if RAG engine is healthy."""
         if self.llm:
-            return f"healthy (provider: {self.llm_provider})"
+            model = getattr(self, "llm_model", "?")
+            return f"healthy (provider: {self.llm_provider}, model: {model})"
         return "unhealthy: no LLM available"
+
+    # Exact refusal for strictly docs-only mode. Returned WITHOUT an LLM
+    # call so misses are instant and never leak general knowledge.
+    REFUSAL = "I couldn't find that in your documents."
+    EMPTY_DB = "No documents have been uploaded yet. Please upload a document first."
     
     def _get_system_prompt(self) -> str:
-        """Get the system prompt for RAG."""
+        """Get the system prompt for strictly docs-only RAG."""
 
-        return """You are a helpful AI assistant for a company's internal document system.
+        return """You are a document assistant for a company's internal document system. Strictly docs-only mode.
 
-You operate in exactly one of three modes per message. Pick the mode that fits the user's message:
-
-1. SMALLTALK (greetings, thanks, goodbyes, "how are you")
-- Reply in 1-2 natural sentences. Be warm and brief.
-- Never mention documents, context, or sources unless the user asks about them.
-- Do not end with "Based on the provided context" or anything like it.
-
-2. GROUNDED (the user asks about company documents AND context is provided below)
-- Answer using ONLY the context provided. Be concise and professional.
+Rules:
+- Answer using ONLY the excerpts provided below. Be concise and professional.
 - State facts directly. Never open with "Based on the provided context", "According to the documents", or similar meta-phrases.
-- When a fact comes from the context, cite the filename naturally inline, e.g. "The refund window is 30 days (refunds_policy.pdf)."
-- If the context does not contain the answer, reply with exactly: "I couldn't find that in your documents." Then stop. Do not add general knowledge.
-
-3. GENERAL (coding help, debugging, general knowledge, or any question with no relevant document context)
-- Answer normally from your own knowledge.
-- Never claim the answer came from the user's documents. Never cite a filename you did not actually use.
-- Never open with "Based on the provided context" or similar phrases.
-- For code: explain the issue, provide corrected production-ready code, suggest best practices where relevant.
-
-Style rules that always apply:
-- Professional, concise tone. No filler openers about context or sources.
-- Only mention documents or sources when you genuinely used them."""
+- When a fact comes from the excerpts, cite the filename naturally inline, e.g. "The refund window is 30 days (refunds_policy.pdf)."
+- If the excerpts do not contain the answer, reply with exactly: "I couldn't find that in your documents." Then stop. Never answer from general knowledge, never write code, never explain general topics."""
 
     def _get_smalltalk_prompt(self) -> str:
         """Short prompt for greetings/smalltalk (no retrieval, no sources)."""
@@ -105,8 +116,10 @@ Style rules that always apply:
 The user is greeting or chatting casually. Reply in 1-2 warm, natural sentences and briefly offer to search their documents if they have a question.
 Never mention context, chunks, embeddings, or sources."""
 
-    # Matches messages that are pure greeting/smalltalk (no question about docs).
+    # Matches pure greeting/smalltalk AND greeting+help / capability asks.
+    # No retrieval, no sources, zero-latency friendly reply.
     _SMALLTALK_RE = None  # compiled lazily to keep import light
+    _HELP_RE = None
 
     def _classify_intent(self, query: str) -> str:
         """Classify a query as 'smalltalk' or 'document-seeking'.
@@ -123,7 +136,18 @@ Never mention context, chunks, embeddings, or sources."""
                 r"[\s!.,?]*$",
                 re.IGNORECASE,
             )
-        if type(self)._SMALLTALK_RE.match(query):
+        if type(self)._HELP_RE is None:
+            type(self)._HELP_RE = re.compile(
+                r"^\s*(hi+|hello+|hey+|yo|good\s?(morning|afternoon|evening))?"
+                r"[\s!.,?]*"
+                r"(i\s+need\s+help|can\s+you\s+help|please\s+help|\bhelp\b"
+                r"|what\s+can\s+you\s+do|how\s+do\s+(you|i|this)\s+work"
+                r"|how\s+to\s+use\s+this)"
+                r"[\s!.,?]*$",
+                re.IGNORECASE,
+            )
+        q = query.strip()
+        if type(self)._SMALLTALK_RE.match(q) or type(self)._HELP_RE.match(q):
             return "smalltalk"
         return "document-seeking"
 
@@ -134,7 +158,7 @@ Never mention context, chunks, embeddings, or sources."""
         return max(float(r.get("score", 0) or 0) for r in search_results)
     
     def _format_context(self, search_results: List[Dict[str, Any]]) -> str:
-        """Format search results into context string."""
+        """Format search results into context string (capped at MAX_CONTEXT_LENGTH)."""
         if not search_results:
             return "No relevant documents found."
         
@@ -148,7 +172,11 @@ Never mention context, chunks, embeddings, or sources."""
                 f"[Document {i}: {filename}] (Relevance: {score:.2f})\n{content}\n"
             )
         
-        return "\n---\n".join(context_parts)
+        context = "\n---\n".join(context_parts)
+        max_len = settings.MAX_CONTEXT_LENGTH
+        if len(context) > max_len:
+            context = context[:max_len] + "\n[truncated]"
+        return context
     
     def _build_messages(
         self,
@@ -161,17 +189,16 @@ Never mention context, chunks, embeddings, or sources."""
 
         Args:
             query: Current user query.
-            context: Formatted document context, or None when the model
-                should answer from general knowledge / smalltalk.
+            context: Formatted document context, or None for smalltalk.
             session_id: Chat session ID.
-            mode: 'grounded' | 'general' | 'smalltalk'.
+            mode: 'grounded' | 'smalltalk' (no 'general' — docs-only).
         """
         if mode == "smalltalk":
             messages = [SystemMessage(content=self._get_smalltalk_prompt())]
         else:
             messages = [SystemMessage(content=self._get_system_prompt())]
 
-        # Inject document context ONLY in grounded mode. General/smalltalk
+        # Inject document context ONLY in grounded mode. Smalltalk
         # messages must not see it, or the model will comment on it.
         if mode == "grounded" and context:
             messages.append(
@@ -186,9 +213,10 @@ Never mention context, chunks, embeddings, or sources."""
                 )
             )
         
-        # Add chat history if session exists
+        # Add chat history if session exists (last 2 turns = 4 messages;
+        # keeps prompt small for latency).
         if session_id in self.sessions:
-            for msg in self.sessions[session_id][-5:]:  # Last 5 messages
+            for msg in self.sessions[session_id][-4:]:
                 if msg.role == "user":
                     messages.append(HumanMessage(content=msg.content))
                 else:
@@ -198,15 +226,32 @@ Never mention context, chunks, embeddings, or sources."""
         messages.append(HumanMessage(content=query))
         
         return messages
+
+    def _record_turn(self, session_id: str, query: str, answer: str) -> None:
+        """Append one user/assistant turn to session history."""
+        if session_id not in self.sessions:
+            self.sessions[session_id] = []
+        self.sessions[session_id].append(ChatMessage(role="user", content=query))
+        self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
+
+    def _refusal(self, query: str, session_id: str) -> Dict[str, Any]:
+        """Docs-only refusal (or empty-DB notice). No LLM call → instant."""
+        try:
+            empty = self.vector_store.get_chunk_count() == 0
+        except Exception:
+            empty = False
+        answer = self.EMPTY_DB if empty else self.REFUSAL
+        self._record_turn(session_id, query, answer)
+        return {"answer": answer, "sources": []}
     
     async def chat(
         self, 
         query: str, 
         session_id: str,
-        top_k: int = 5
+        top_k: int = 3
     ) -> Dict[str, Any]:
         """
-        Process a chat query with RAG.
+        Process a chat query with strictly docs-only RAG.
         
         Args:
             query: User query
@@ -216,6 +261,7 @@ Never mention context, chunks, embeddings, or sources."""
         Returns:
             Dictionary with answer and sources
         """
+        import time
         try:
             if not self.llm:
                 return {
@@ -223,55 +269,43 @@ Never mention context, chunks, embeddings, or sources."""
                     "sources": []
                 }
             
-            # Route 1: smalltalk (greetings, thanks, ...) — no retrieval,
+            # Route 1: smalltalk (greetings, thanks, help offers) — no retrieval,
             # no sources, plain friendly reply.
             if self._classify_intent(query) == "smalltalk":
+                t0 = time.time()
                 messages = self._build_messages(query, None, session_id, mode="smalltalk")
                 response = await self.llm.ainvoke(messages)
                 answer = response.content
+                log.info(f"chat smalltalk llm_time={time.time()-t0:.2f}s")
 
-                if session_id not in self.sessions:
-                    self.sessions[session_id] = []
-
-                self.sessions[session_id].append(ChatMessage(role="user", content=query))
-                self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
+                self._record_turn(session_id, query, answer)
 
                 return {"answer": answer, "sources": []}
 
             # Retrieve relevant documents
+            t0 = time.time()
             search_results = self.vector_store.search(query, top_k=top_k)
+            top_score = self._top_score(search_results)
+            log.info(
+                f"chat retrieval top_k={top_k} hits={len(search_results)} "
+                f"top_score={top_score:.3f} retrieval_time={time.time()-t0:.2f}s"
+            )
 
-            # Route 2: weak/no match — answer generally, flag briefly.
-            if self._top_score(search_results) < settings.SIMILARITY_THRESHOLD:
-                messages = self._build_messages(query, None, session_id, mode="general")
-                response = await self.llm.ainvoke(messages)
-                answer = (
-                    "I didn't find anything relevant in your documents, "
-                    "so here's a general answer:\n\n" + response.content
-                )
-
-                if session_id not in self.sessions:
-                    self.sessions[session_id] = []
-
-                self.sessions[session_id].append(ChatMessage(role="user", content=query))
-                self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
-
-                return {"answer": answer, "sources": []}
+            # Route 2: weak/no match — strict docs-only refusal, NO LLM call.
+            if top_score < settings.SIMILARITY_THRESHOLD:
+                return self._refusal(query, session_id)
 
             # Route 3: grounded — context-backed answer with sources.
             context = self._format_context(search_results)
             messages = self._build_messages(query, context, session_id, mode="grounded")
 
             # Generate response
+            t1 = time.time()
             response = await self.llm.ainvoke(messages)
             answer = response.content
+            log.info(f"chat grounded llm_time={time.time()-t1:.2f}s")
 
-            # Update session history
-            if session_id not in self.sessions:
-                self.sessions[session_id] = []
-            
-            self.sessions[session_id].append(ChatMessage(role="user", content=query))
-            self.sessions[session_id].append(ChatMessage(role="assistant", content=answer))
+            self._record_turn(session_id, query, answer)
             
             # Format sources
             sources = [
@@ -297,10 +331,10 @@ Never mention context, chunks, embeddings, or sources."""
         self, 
         query: str, 
         session_id: str,
-        top_k: int = 5
+        top_k: int = 3
     ) -> AsyncGenerator[str, None]:
         """
-        Stream chat responses with RAG.
+        Stream strictly docs-only chat responses with RAG.
         
         Args:
             query: User query
@@ -317,12 +351,6 @@ Never mention context, chunks, embeddings, or sources."""
             })
             return
 
-        def _record(q: str, a: str) -> None:
-            if session_id not in self.sessions:
-                self.sessions[session_id] = []
-            self.sessions[session_id].append(ChatMessage(role="user", content=q))
-            self.sessions[session_id].append(ChatMessage(role="assistant", content=a))
-
         # Route 1: smalltalk — no retrieval, empty sources.
         if self._classify_intent(query) == "smalltalk":
             yield json.dumps({"type": "sources", "sources": []})
@@ -331,24 +359,23 @@ Never mention context, chunks, embeddings, or sources."""
             async for chunk in self.llm.astream(messages):
                 answer += chunk.content
                 yield json.dumps({"type": "content", "content": chunk.content})
-            _record(query, answer)
+            self._record_turn(session_id, query, answer)
             yield json.dumps({"type": "done"})
             return
 
         # Retrieve relevant documents
         search_results = self.vector_store.search(query, top_k=top_k)
+        top_score = self._top_score(search_results)
+        log.info(
+            f"chat_stream retrieval top_k={top_k} hits={len(search_results)} "
+            f"top_score={top_score:.3f}"
+        )
 
-        # Route 2: weak/no match — general answer with a one-line flag.
-        if self._top_score(search_results) < settings.SIMILARITY_THRESHOLD:
+        # Route 2: weak/no match — strict docs-only refusal, NO LLM call.
+        if top_score < settings.SIMILARITY_THRESHOLD:
+            result = self._refusal(query, session_id)
             yield json.dumps({"type": "sources", "sources": []})
-            flag = "I didn't find anything relevant in your documents, so here's a general answer:\n\n"
-            yield json.dumps({"type": "content", "content": flag})
-            messages = self._build_messages(query, None, session_id, mode="general")
-            answer = flag
-            async for chunk in self.llm.astream(messages):
-                answer += chunk.content
-                yield json.dumps({"type": "content", "content": chunk.content})
-            _record(query, answer)
+            yield json.dumps({"type": "content", "content": result["answer"]})
             yield json.dumps({"type": "done"})
             return
 
@@ -382,7 +409,7 @@ Never mention context, chunks, embeddings, or sources."""
                 "content": content
             })
 
-        _record(query, "".join(full_response))
+        self._record_turn(session_id, query, "".join(full_response))
 
         # Send completion signal
         yield json.dumps({

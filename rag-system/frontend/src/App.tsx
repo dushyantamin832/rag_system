@@ -289,7 +289,7 @@ function App() {
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, session_id: sessionId, top_k: 5 }),
+        body: JSON.stringify({ query, session_id: sessionId, top_k: 3 }),
         signal: abortRef.current?.signal,
       })
       if (!response.ok) throw new Error('Failed to get response')
@@ -302,7 +302,7 @@ function App() {
       const response = await fetch(`${API_URL}/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify({ query, session_id: sessionId, top_k: 5 }),
+        body: JSON.stringify({ query, session_id: sessionId, top_k: 3 }),
         signal: abortRef.current.signal,
       })
       const contentType = response.headers.get('content-type') ?? ''
