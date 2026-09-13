@@ -1,6 +1,6 @@
-# 🤖 RAG Document Assistant
+# 🤖 VYAS — A Knowledge Navigator
 
-A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for company business documents. This dockerized solution allows employees to chat with AI about company documents, making information easily accessible through a natural language interface.
+A production-grade **Retrieval-Augmented Generation (RAG)** system for company business documents. Employees chat with AI about company documents; every answer carries source citations and a trust score, and all quality data is visible on a live dashboard.
 
 ![RAG System Architecture](https://img.shields.io/badge/Architecture-RAG-blue)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-green)
@@ -10,9 +10,11 @@ A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for
 
 ## ✨ Features
 
-- **📄 Document Ingestion**: Upload PDF, DOCX, TXT, and Markdown files
-- **🔍 Semantic Search**: Find relevant information using vector embeddings
-- **💬 AI Chatbot**: Natural language Q&A over your documents
+- **📄 Document Ingestion**: Upload PDF, DOCX, TXT, and Markdown files (table-aware chunking)
+- **🔍 Hybrid Search**: Dense vectors + BM25 keyword search fused with RRF re-rank — exact codes/IDs are found
+- **💬 AI Chatbot**: Natural language Q&A over your documents, strictly docs-only
+- **🛡️ Guardrails**: Prompt-injection, PII, toxicity, and off-topic input gates; indirect-injection scan at ingestion
+- **📊 Accuracy Dashboard**: Per-answer trust scores, KPI graphs, request log, guardrail feed (`/dashboard`)
 - **🐳 Dockerized**: Easy deployment with Docker Compose
 - **📊 Real-time Stats**: Monitor document count, chunks, and storage
 - **🔐 Source Attribution**: See which documents were used for each answer
@@ -88,7 +90,8 @@ docker-compose up -d --build
 
 ### 4. Access the Application
 
-- **Frontend**: http://localhost:3000
+- **Frontend**: http://localhost:3000 (VYAS chat)
+- **Dashboard**: http://localhost:3000/dashboard (accuracy + guardrails)
 - **Backend API**: http://localhost:8000
 - **API Documentation**: http://localhost:8000/docs
 
@@ -98,24 +101,34 @@ docker-compose up -d --build
 rag-system/
 ├── backend/                 # FastAPI Backend
 │   ├── app/
-│   │   ├── main.py         # FastAPI application
+│   │   ├── main.py         # FastAPI application + metrics endpoints
 │   │   ├── config.py       # Configuration settings
 │   │   └── services/
-│   │       ├── document_processor.py  # Document parsing
+│   │       ├── document_processor.py  # Document parsing, table-aware chunking
 │   │       ├── vector_store.py        # ChromaDB integration
+│   │       ├── hybrid_store.py        # BM25 index + RRF fusion re-rank
+│   │       ├── query_prep.py          # Normalize + exact-term extraction
+│   │       ├── guardrails.py          # Input/ingestion/output safety gates
+│   │       ├── evaluator.py           # Proxy scores + local-LLM judge
+│   │       ├── metrics_store.py       # JSONL metrics log + aggregates
 │   │       └── rag_engine.py          # RAG logic
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── frontend/               # React Frontend
 │   ├── src/
-│   │   ├── App.tsx        # Main application
+│   │   ├── App.tsx        # Chat view + router shell
+│   │   ├── pages/Dashboard.tsx  # Accuracy/security dashboard
+│   │   ├── hooks/useTheme.ts    # Shared dark-mode state
 │   │   └── App.css        # Styles
 │   ├── package.json
 │   ├── Dockerfile
 │   └── nginx.conf
 ├── volumes/               # Persistent data
-│   ├── chroma_db/        # Vector database
-│   └── documents/        # Uploaded files
+│   ├── chroma_db/        # Vector database + bm25.pkl
+│   ├── documents/        # Uploaded files
+│   └── logs/             # app.log + metrics.jsonl
+├── USER_GUIDE.md         # Non-technical user manual
+├── TROUBLESHOOTING.md    # Symptom → cause → fix
 ├── docker-compose.yml    # Docker orchestration
 ├── .env.example          # Environment template
 └── README.md            # This file
@@ -168,11 +181,15 @@ with `OLLAMA_BASE_URL=http://ollama:11434`.
 
 ### Customizing Chunking
 
-Edit in `.env`:
+Chunking is table-aware (newlines, pipe-tables, and `[Page N]` markers preserved). Tune in `.env`:
 ```env
-CHUNK_SIZE=1000        # Characters per chunk
-CHUNK_OVERLAP=200      # Overlap between chunks
+CHUNK_SIZE=600           # Characters per chunk (600 recommended for precise retrieval)
+CHUNK_OVERLAP=120        # Overlap between chunks
+RETRIEVAL_K=20           # Candidates per branch before RRF fusion
+RRF_K=60                 # RRF constant for hybrid re-rank
 ```
+
+> ⚠️ Changing chunking requires re-uploading documents (vectors are not re-chunked in place).
 
 ## 🛠️ Development
 
@@ -203,9 +220,15 @@ npm run dev
 | `/documents` | GET | List all documents |
 | `/documents/upload` | POST | Upload new document |
 | `/documents/{id}` | DELETE | Delete document |
-| `/chat` | POST | Chat with RAG |
-| `/chat/stream` | POST | Stream chat responses |
+| `/chat` | POST | Chat with RAG (returns `accuracy_pct` + `request_id`) |
+| `/chat/stream` | POST | Stream chat responses (SSE, enriched `done` event) |
 | `/stats` | GET | System statistics |
+| `/metrics/overview` | GET | Dashboard KPIs |
+| `/metrics/requests` | GET | Per-request log with accuracy |
+| `/metrics/timeseries` | GET | Accuracy/latency buckets for graphs |
+| `/guardrails/events` | GET | Blocked-request feed |
+| `/metrics/feedback` | POST | Vote up/down/clear on a response |
+| `/metrics/reset` | POST | Wipe dashboard metrics (docs untouched) |
 
 ## 🧪 Testing
 
@@ -231,18 +254,21 @@ curl -X POST \
 
 - **LLM**: `phi4-mini:3.8b` (3.8B) via native Metal Ollama is ~3-5x faster than 7B models on the M4; Docker Ollama is CPU-only — avoid it on Mac
 - **Misses are instant**: below-threshold queries return the docs-only refusal with no LLM call
-- **Chunk Size**: Smaller chunks = better retrieval, larger chunks = more context
-- **Top-K**: default `3` (lower = faster, less noise); context capped at `MAX_CONTEXT_LENGTH=4000`, last 2 turns history
+- **Chunk Size**: 600/120 table-aware chunks balance exact-term precision and context
+- **Top-K**: default `5` after RRF fusion of 20+20 candidates; context capped at `MAX_CONTEXT_LENGTH=4000`, last 2 turns history
+- **Accuracy scoring**: instant heuristic proxy on every reply, refined async by a local-LLM judge (no paid APIs)
 - **Keep-alive**: `OLLAMA_KEEP_ALIVE=30m` avoids cold model reload per chat
 - **Vector DB**: ChromaDB is suitable for prototypes; consider Pinecone/Milvus for scale
 
 ## 🔒 Security Notes
 
+- Three guardrail layers enforced locally (no paid APIs): input gates (prompt-injection, PII, toxicity, off-topic, rate limits), ingestion indirect-injection scan with chunk quarantine, output PII redaction
+- PII is masked (`[REDACTED]`) before anything is logged; see `backend/app/services/guardrails.py` for the locked refusal copy
 - Store API keys in `.env` file (never commit)
 - Use HTTPS in production
-- Implement authentication for production use
-- Set up proper CORS policies
-- Regular backups of `volumes/` directory
+- No authentication is implemented — add it before exposing the app or dashboard beyond trusted users
+- Set up proper CORS policies (currently wide open)
+- Regular backups of `volumes/` directory (documents, vectors, `metrics.jsonl`)
 
 ## 🚀 Production Deployment
 
@@ -265,6 +291,9 @@ kubectl apply -f k8s/
 ```
 
 ## 🐛 Troubleshooting
+
+Full symptom → cause → fix reference: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+Non-technical manual: [USER_GUIDE.md](USER_GUIDE.md).
 
 ### Common Issues
 

@@ -19,11 +19,14 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, Route, Routes } from 'react-router-dom'
+import { useTheme } from './hooks/useTheme'
+import Dashboard from './pages/Dashboard'
 import './App.css'
 import '../src/styles/neumorphism.css'
 
 // API Configuration
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 // Types
 interface Message {
@@ -33,6 +36,8 @@ interface Message {
   sources?: Source[]
   timestamp: Date
   streaming?: boolean
+  accuracy_pct?: number | null
+  request_id?: string
 }
 
 interface Source {
@@ -60,9 +65,7 @@ interface SystemStats {
   upload_dir_size: number
 }
 
-type Theme = 'light' | 'dark'
-
-function App() {
+function ChatView() {
   const [messages, setMessages] = useState<Message[]>([])
   const [inputMessage, setInputMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -75,7 +78,7 @@ function App() {
   const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   const [showSources, setShowSources] = useState<Source[] | null>(null)
-  const [theme, setTheme] = useState<Theme>('light')
+  const { theme, setTheme } = useTheme()
   const [showJumpLatest, setShowJumpLatest] = useState(false)
 
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -84,18 +87,7 @@ function App() {
   const abortRef = useRef<AbortController | null>(null)
   const pollTimers = useRef<Record<string, number>>({})
 
-  // Theme: light soft-grey default, dark toggle persisted
-  useEffect(() => {
-    const saved = localStorage.getItem('rag-theme') as Theme | null
-    const initial: Theme =
-      saved ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    setTheme(initial)
-  }, [])
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('rag-theme', theme)
-  }, [theme])
+  // Theme is shared via useTheme (localStorage-synced with dashboard)
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -294,7 +286,7 @@ function App() {
       })
       if (!response.ok) throw new Error('Failed to get response')
       const data = await response.json()
-      patchAssistant({ content: data.answer, sources: data.sources, streaming: false })
+      patchAssistant({ content: data.answer, sources: data.sources, streaming: false, accuracy_pct: data.accuracy_pct ?? null, request_id: data.request_id })
     }
 
     try {
@@ -336,7 +328,7 @@ function App() {
                 prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + delta } : m)),
               )
             } else if (msg.type === 'done') {
-              patchAssistant({ streaming: false })
+              patchAssistant({ streaming: false, accuracy_pct: msg.accuracy_pct ?? null, request_id: msg.request_id })
             } else if (msg.type === 'error') {
               throw new Error(msg.content || 'Stream error')
             }
@@ -427,12 +419,20 @@ function App() {
               <span className="neu-avatar w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-indigo-500 to-violet-600">
                 <Bot className="w-6 h-6 text-white" />
               </span>
-              RAG Document Assistant
+              VYAS
             </h1>
             <p className="mt-2 text-sm md:text-base opacity-80 font-medium">
-              Soft-UI chat over your business documents — raised controls, sunken chat, live streaming.
+              A Knowledge Navigator
             </p>
           </div>
+          <div className="flex items-center gap-2">
+          <Link
+            to="/dashboard"
+            className="neu-btn px-4 py-2.5 flex items-center gap-2 text-sm"
+          >
+            <Database className="w-4 h-4" />
+            Dashboard
+          </Link>
           <button
             onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
             aria-pressed={theme === 'dark'}
@@ -442,6 +442,7 @@ function App() {
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             {theme === 'light' ? 'Dark mode' : 'Light mode'}
           </button>
+          </div>
         </header>
 
         {/* Stats */}
@@ -524,14 +525,21 @@ function App() {
                         </div>
                         {message.sources && message.sources.length > 0 && (
                           <div className="mt-2">
-                            <button
-                              onClick={() => toggleSources(message.id)}
-                              className="flex items-center gap-1 text-xs font-semibold opacity-70 hover:opacity-100"
-                              aria-expanded={expandedSources.has(message.id)}
-                            >
-                              {expandedSources.has(message.id) ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                              {message.sources.length} sources
-                            </button>
+                            <span className="flex items-center gap-2 flex-wrap">
+                              <button
+                                onClick={() => toggleSources(message.id)}
+                                className="flex items-center gap-1 text-xs font-semibold opacity-70 hover:opacity-100"
+                                aria-expanded={expandedSources.has(message.id)}
+                              >
+                                {expandedSources.has(message.id) ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                {message.sources.length} sources
+                              </button>
+                              {message.accuracy_pct != null && (
+                                <span className="neu-badge" title="Blended accuracy: faithfulness-weighted groundedness score">
+                                  {message.accuracy_pct.toFixed(0)}% accurate
+                                </span>
+                              )}
+                            </span>
                             {expandedSources.has(message.id) && (
                               <div className="mt-2 space-y-2">
                                 {message.sources.map((source, idx) => (
@@ -735,6 +743,15 @@ function App() {
         </div>
       )}
     </div>
+  )
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<ChatView />} />
+      <Route path="/dashboard" element={<Dashboard />} />
+    </Routes>
   )
 }
 

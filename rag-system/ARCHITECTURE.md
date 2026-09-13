@@ -88,11 +88,11 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Real-time message display
 - Source attribution visualization
 
-**Key Components:**
-- `ChatInterface`: Main chat window
-- `DocumentUploader`: File upload with drag-drop
-- `DocumentList`: Manage uploaded documents
-- `StatsDashboard`: System metrics display
+**Key Components (chat):**
+- `ChatView` (`App.tsx`): chat window, upload sidebar, per-message accuracy chips
+- `Dashboard` (`pages/Dashboard.tsx`, route `/dashboard`): KPIs, recharts graphs, filterable request table, guardrail feed, vote + reset controls
+- `useTheme` (`hooks/useTheme.ts`): localStorage-synced dark mode shared by both pages
+- Router: `react-router-dom` `BrowserRouter`; nginx SPA fallback serves `index.html` for all routes with `no-store` entry-point caching
 
 ### 2. Backend (FastAPI + Python)
 
@@ -103,9 +103,14 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Session management
 
 **Key Modules:**
-- `main.py`: API routes and middleware
-- `document_processor.py`: File parsing and chunking
+- `main.py`: API routes, guardrail gates, metrics endpoints, ingestion scan
+- `document_processor.py`: File parsing and table-aware chunking
 - `vector_store.py`: ChromaDB integration
+- `hybrid_store.py`: BM25 index + RRF fusion re-rank
+- `query_prep.py`: Query normalization + exact-term extraction
+- `guardrails.py`: Input/ingestion/output safety gates + locked refusal copy
+- `evaluator.py`: Instant proxy scores + async local-LLM judge
+- `metrics_store.py`: JSONL metrics log + KPI aggregates
 - `rag_engine.py`: LLM interaction and context building
 
 ### 3. Vector Database (ChromaDB) + Sparse Index (BM25)
@@ -130,6 +135,7 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
     "page_no": 3,
     "has_table": true,
     "extractor": "pymupdf",
+    "trusted": true,
     "upload_date": "2026-09-13T...",
     "status": "processed"
   }
@@ -173,36 +179,61 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Strictly docs-only prompting: grounded answers with filename cites,
   otherwise exactly `"I couldn't find that in your documents."` (no LLM call on miss)
 - Tuned for latency: `temperature=0`, `num_ctx=4096`, `num_predict=512`,
-  `keep_alive=30m`, `top_k=3`, context capped at `MAX_CONTEXT_LENGTH`, last 2 turns history
+  `keep_alive=30m`, `top_k=5` post-RRF, context capped at `MAX_CONTEXT_LENGTH`, last 2 turns history
 - Smalltalk (greetings, `hi i need help`, capabilities) answered briefly with no retrieval
+- Doubles as the async accuracy judge (faithfulness/relevancy re-score, background task)
 
 **Alternative:** OpenAI GPT-3.5/4 (requires API key)
 
 **Opt-in Docker Ollama:** `docker compose --profile docker-ollama up -d` with
 `OLLAMA_BASE_URL=http://ollama:11434` — CPU-only on Mac, slower; kept for parity.
 
+### 7. Guardrails (`guardrails.py`, free/local only)
+
+Three enforced layers (no tool-calling layer — the system has no tools):
+
+- **Layer 1 — input** (`check_input`, runs on `/chat` + `/chat/stream` before retrieval): rate limit (30 req/min/session) → prompt-injection patterns → PII regex → toxicity keywords → content-free off-topic rule. Blocks return a locked polite refusal (`REFUSALS` dict — single place to reword) with `sources: []`.
+- **Layer 2 — ingestion** (`scan_document_text`, runs per chunk in `process_document_task`): indirect-injection/malicious-markup scan; infected chunks dropped, `trusted: true` stamped on survivors; whole doc quarantined when nothing trustworthy remains (metrics event, `quarantine` refusal copy reserved for hits from untrusted content).
+- **Layer 3 — output**: PII redaction on answers and on everything written to the metrics log (`[REDACTED]`, categories kept for the dashboard).
+
+### 8. Accuracy Evaluation (`evaluator.py` + `metrics_store.py`)
+
+- **Instant proxy** (`proxy_scores`, <5ms, no model call): faithfulness (% answer sentences sharing a content token with context), relevancy (query↔answer overlap), precision (share of retrieved chunks contributing). Blended chip: `accuracy = 0.5·faith + 0.3·rel + 0.2·prec`.
+- **Async judge** (`judge_answer` via local `phi4-mini`, 2–4s background task): re-scores faithfulness/relevancy; `metrics_store.refine()` writes scores back and recomputes accuracy with the same blend. Works on `/chat` (BackgroundTasks) and `/chat/stream` (post-stream task).
+- **Store** (`metrics_store.py`): append-only `volumes/logs/metrics.jsonl` + 500-record in-memory ring. Endpoints: `/metrics/overview` (KPIs), `/metrics/requests`, `/metrics/timeseries`, `/guardrails/events`, `/metrics/feedback` (up/down/clear), `/metrics/reset` (metrics-only wipe).
+- **Votes** are a quality record only — no retrieval/generation path reads them (feedback-loop tuning is a planned future phase, see USER_GUIDE).
+
 ## API Endpoints
 
 ```
 GET    /              → API info
-GET    /health        → Health check
+GET    /health        → Health check (includes hybrid index status)
 GET    /stats         → System statistics
 
 GET    /documents              → List all documents
+GET    /documents/{id}/status  → Poll ingestion progress
 POST   /documents/upload       → Upload new document
-DELETE /documents/{id}         → Delete document
+DELETE /documents/{id}         → Delete document (+ vectors + BM25 entries)
 
-POST   /chat          → Chat with RAG (sync)
-POST   /chat/stream   → Chat with RAG (stream)
+POST   /chat          → Chat with RAG (sync, returns accuracy_pct + request_id)
+POST   /chat/stream   → Chat with RAG (stream, enriched done event)
+
+GET    /metrics/overview    → Dashboard KPIs
+GET    /metrics/requests    → Per-request log with accuracy
+GET    /metrics/timeseries  → Accuracy/latency buckets for graphs
+GET    /guardrails/events   → Blocked-request feed
+POST   /metrics/feedback    → Vote up/down/clear
+POST   /metrics/reset       → Wipe dashboard metrics (docs untouched)
 ```
 
 ## Security Considerations
 
-1. **API Keys**: Stored in environment variables
-2. **CORS**: Configured for frontend origin
-3. **File Upload**: Size limits and type validation
-4. **Data Persistence**: Volumes for data retention
-5. **No Authentication**: Add for production use
+1. **Guardrails enforced locally**: input gates, ingestion scan + quarantine, output PII redaction — no paid APIs, no data leaves the box by default
+2. **API Keys**: Stored in environment variables
+3. **CORS**: Wide open (`*`) — narrow before any untrusted exposure
+4. **File Upload**: Size limits and type validation
+5. **Data Persistence**: Volumes for data retention (`documents/`, `chroma_db/`, `logs/metrics.jsonl`)
+6. **No Authentication**: Chat, docs, and dashboard are all open — add auth for production use
 
 ## Scalability Considerations
 

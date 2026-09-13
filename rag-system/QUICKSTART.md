@@ -1,11 +1,12 @@
 # 🚀 Quick Start Guide
 
-Get your RAG system running in 5 minutes!
+Get VYAS running in 5 minutes!
 
 ## Prerequisites
 
 - Docker & Docker Compose installed
-- OpenAI API key (get one at https://platform.openai.com/api-keys)
+- [Ollama](https://ollama.com/) installed **natively** (Metal-accelerated on Mac)
+- No API keys needed — local models are the default (OpenAI is an optional fallback)
 
 ## Step-by-Step Setup
 
@@ -15,22 +16,18 @@ Get your RAG system running in 5 minutes!
 cd rag-system
 ```
 
-### 2. Configure environment
+### 2. Configure environment + pull models
 
 ```bash
 # Copy the example environment file
 cp .env.example .env
 
-# Edit .env and add your OpenAI API key
-nano .env  # or use any text editor
+# Native Ollama serves the models (Metal-accelerated, fastest)
+ollama pull phi4-mini:3.8b
+ollama pull nomic-embed-text
 ```
 
-Your `.env` file should look like:
-```env
-OPENAI_API_KEY=sk-your-actual-api-key-here
-OPENAI_MODEL=gpt-3.5-turbo
-VITE_API_URL=http://localhost:8000
-```
+Defaults in `docker-compose.yml` already point the backend at host Ollama via `http://host.docker.internal:11434` — no `.env` edits needed for the standard setup. (Only add `OPENAI_API_KEY` to `.env` if you want the OpenAI fallback path.)
 
 ### 3. Deploy
 
@@ -49,7 +46,8 @@ docker-compose up --build -d
 
 | Service | URL | Description |
 |---------|-----|-------------|
-| Frontend | http://localhost:3000 | Chat interface |
+| VYAS chat | http://localhost:3000 | Chat interface |
+| Dashboard | http://localhost:3000/dashboard | Accuracy + guardrails |
 | Backend API | http://localhost:8000 | REST API |
 | API Docs | http://localhost:8000/docs | Interactive docs |
 
@@ -58,8 +56,9 @@ docker-compose up --build -d
 1. Open http://localhost:3000
 2. Click "Upload Document" in the sidebar
 3. Select `sample-documents/company-handbook.md`
-4. Wait for processing (check stats cards)
+4. Wait for processing (check stats cards — the document gets a **Ready** badge)
 5. Ask: "What are the company benefits?"
+6. Open http://localhost:3000/dashboard — your question appears with an accuracy score; try the 👍 vote button
 
 ## Common Commands
 
@@ -82,13 +81,15 @@ curl http://localhost:8000/stats
 
 ## Troubleshooting
 
+Stale UI after an update (no Dashboard button)? Hard-refresh once (`Cmd+Shift+R`) or use a private window — see [TROUBLESHOOTING.md](TROUBLESHOOTING.md#1-ui-shows-old-design--no-dashboard-button--dashboard-looks-like-chat).
+
 **Backend won't start**
 ```bash
 # Check logs
 docker-compose logs backend
 
-# Verify API key is set
-grep OPENAI_API_KEY .env
+# Models must be pulled natively
+ollama list  # expect phi4-mini:3.8b + nomic-embed-text
 ```
 
 **Frontend can't connect to backend**
@@ -109,20 +110,23 @@ docker-compose restart
 
 1. **Upload your documents** - Start with a few PDFs
 2. **Test queries** - Ask questions about your content
-3. **Customize** - Edit `.env` to change models
-4. **Scale** - See ARCHITECTURE.md for production deployment
+3. **Open the dashboard** - Watch accuracy scores and guardrail events
+4. **Read the user guide** - [USER_GUIDE.md](USER_GUIDE.md) (non-technical)
+5. **Scale** - See ARCHITECTURE.md for production deployment
 
 ## Demo Script for Your Manager
 
-1. **Show the interface**: "This is our AI-powered document assistant"
+1. **Show VYAS**: "This is our AI knowledge navigator over company documents"
 2. **Upload a document**: Drag and drop a company document
 3. **Ask questions**: "What's our vacation policy?"
-4. **Show sources**: Click to see which document provided the answer
-5. **Highlight stats**: "We can track document usage and storage"
+4. **Show sources + trust score**: Click sources; point at the accuracy chip
+5. **Open the dashboard**: "Every answer is scored and audited here"
 6. **Mention scalability**: "This prototype can scale to thousands of documents"
 
 ## Need Help?
 
+- Non-technical help: [USER_GUIDE.md](USER_GUIDE.md)
+- Problem → fix: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 - Check full documentation: [README.md](README.md)
 - Architecture details: [ARCHITECTURE.md](ARCHITECTURE.md)
 - API reference: http://localhost:8000/docs

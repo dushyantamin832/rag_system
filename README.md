@@ -1,6 +1,6 @@
-# 🤖 RAG Document Assistant
+# 🤖 VYAS — A Knowledge Navigator
 
-A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for company business documents. This dockerized solution allows employees to chat with AI about company documents, making information easily accessible through a natural language interface.
+**VYAS** is a production-grade **Retrieval-Augmented Generation (RAG)** system: employees upload company documents (PDF/DOCX/TXT/MD) and chat with them through an AI interface with source citations, per-answer trust scores, and a live accuracy/security dashboard.
 
 ![RAG System Architecture](https://img.shields.io/badge/Architecture-RAG-blue)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-green)
@@ -8,323 +8,78 @@ A production-ready **Retrieval-Augmented Generation (RAG)** system prototype for
 ![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-orange)
 ![Docker](https://img.shields.io/badge/Deployment-Docker-blue)
 
+> **Note:** the live system lives in `rag-system/` — all commands run from there. Root `app/` is an unused scaffold (not part of the system).
+
 ## ✨ Features
 
-- **📄 Document Ingestion**: Upload PDF, DOCX, TXT, and Markdown files
-- **🔍 Semantic Search**: Find relevant information using vector embeddings
-- **💬 AI Chatbot**: Natural language Q&A over your documents
-- **🐳 Dockerized**: Easy deployment with Docker Compose
-- **📊 Real-time Stats**: Monitor document count, chunks, and storage
-- **🔐 Source Attribution**: See which documents were used for each answer
-- **⚡ Streaming Responses**: Real-time chat experience
-- **🎯 Session Management**: Maintain conversation context
-
-## 🏗️ Architecture
-
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   React Frontend │────▶│  FastAPI Backend │────▶│   ChromaDB      │
-│   (Port 3000)   │     │   (Port 8000)    │     │  (Vector Store) │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-                               │
-                               ▼
-                        ┌─────────────────┐
-                        │  Document       │
-                        │  Processor      │
-                        │  (PDF/DOCX/TXT) │
-                        └─────────────────┘
-                               │
-                               ▼
-                        ┌─────────────────┐
-                        │  OpenAI /       │
-                        │  Local LLM      │
-                        │  (Embeddings +  │
-                        │   Generation)   │
-                        └─────────────────┘
-```
+- **📄 Document ingestion** — PDF/DOCX/TXT/MD with table-aware chunking (600/120)
+- **🔍 Hybrid search** — dense vectors + BM25 fused with RRF re-rank; exact codes/IDs pin to top
+- **💬 Docs-only chat** — grounded answers with filename cites; misses refuse instead of hallucinating; SSE streaming
+- **🛡️ Guardrails** — prompt-injection, PII, toxicity, off-topic gates; ingestion scan with quarantine; all local, no paid APIs
+- **📊 Accuracy dashboard** (`/dashboard`) — per-answer scores, KPI graphs, request log, guardrail feed, votes
+- **🐳 Dockerized** — backend :8000, frontend :3000, Ollama for local models
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) (v20.10+)
-- [Docker Compose](https://docs.docker.com/compose/install/) (v2.0+)
-- OpenAI API Key (recommended) or Ollama for local models
+- [Docker](https://docs.docker.com/get-docker/) + Docker Compose
+- [Ollama](https://ollama.com/) installed natively (Metal-accelerated on Mac). No API keys needed.
 
-### 1. Clone and Setup
+### Run it
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
 cd rag-system
 
-# Copy environment file
-cp .env.example .env
+# Pull models once
+ollama pull phi4-mini:3.8b
+ollama pull nomic-embed-text
 
-# Edit .env and add your OpenAI API key
-nano .env
+# Build + start
+docker compose up -d --build
 ```
 
-### 2. Configure Environment
+### Open it
 
-Edit the `.env` file:
+| Service | URL |
+|---|---|
+| VYAS chat | http://localhost:3000 |
+| Dashboard | http://localhost:3000/dashboard |
+| API docs | http://localhost:8000/docs |
 
-```env
-# Required: OpenAI API Key
-OPENAI_API_KEY=sk-your-api-key-here
+Upload `rag-system/sample-documents/company-handbook.md`, ask *"What are the company benefits?"*, then check your accuracy score on the dashboard.
 
-# Optional: Change the model
-OPENAI_MODEL=gpt-3.5-turbo
-
-# Frontend API URL
-VITE_API_URL=http://localhost:8000
-```
-
-### 3. Start the Application
-
-```bash
-# Build and start all services
-docker-compose up --build
-
-# Or run in detached mode
-docker-compose up -d --build
-```
-
-### 4. Access the Application
-
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
-- **API Documentation**: http://localhost:8000/docs
-
-## 📁 Project Structure
+## 📁 Layout
 
 ```
 rag-system/
-├── backend/                 # FastAPI Backend
-│   ├── app/
-│   │   ├── main.py         # FastAPI application
-│   │   ├── config.py       # Configuration settings
-│   │   └── services/
-│   │       ├── document_processor.py  # Document parsing
-│   │       ├── vector_store.py        # ChromaDB integration
-│   │       └── rag_engine.py          # RAG logic
-│   ├── requirements.txt
-│   └── Dockerfile
-├── frontend/               # React Frontend
-│   ├── src/
-│   │   ├── App.tsx        # Main application
-│   │   └── App.css        # Styles
-│   ├── package.json
-│   ├── Dockerfile
-│   └── nginx.conf
-├── volumes/               # Persistent data
-│   ├── chroma_db/        # Vector database
-│   └── documents/        # Uploaded files
-├── docker-compose.yml    # Docker orchestration
-├── .env.example          # Environment template
-└── README.md            # This file
+├── backend/app/        # FastAPI: main.py, config.py, services/ (9 modules), tests/ (3 suites)
+├── frontend/src/       # ChatView + pages/Dashboard.tsx + hooks/useTheme.ts
+├── USER_GUIDE.md       # Non-technical user manual
+├── TROUBLESHOOTING.md  # Symptom → cause → fix
+├── ARCHITECTURE.md     # Design + data flows
+├── QUICKSTART.md       # 5-minute setup
+├── docker-compose.yml  # backend:8000, frontend:3000
+└── Makefile            # make up/down/test/logs/health/stats/shell/reset/backup
 ```
 
-## 📖 Usage Guide
+## 📖 Docs
 
-### Uploading Documents
+- Non-technical help: [rag-system/USER_GUIDE.md](rag-system/USER_GUIDE.md)
+- Problem → fix: [rag-system/TROUBLESHOOTING.md](rag-system/TROUBLESHOOTING.md)
+- Full technical reference: [rag-system/README.md](rag-system/README.md)
+- Architecture: [rag-system/ARCHITECTURE.md](rag-system/ARCHITECTURE.md)
 
-1. Navigate to the **Upload Document** section
-2. Click to select a file (PDF, DOCX, TXT, or MD)
-3. Click **Upload** to process the document
-4. The document will be chunked and embedded automatically
-
-### Chatting with Documents
-
-1. Type your question in the chat input
-2. Press Enter or click the Send button
-3. The AI will retrieve relevant documents and generate an answer
-4. Click on **sources** to see which documents were used
-
-### Managing Documents
-
-- View all uploaded documents in the sidebar
-- See chunk count and upload date for each document
-- Delete documents by clicking the trash icon
-- Monitor storage usage in the stats cards
-
-## 🔧 Configuration Options
-
-### Using OpenAI (Recommended)
-
-```env
-OPENAI_API_KEY=sk-your-key
-OPENAI_MODEL=gpt-3.5-turbo
-OPENAI_EMBEDDING_MODEL=text-embedding-ada-002
-```
-
-### Using Local Models (Ollama)
-
-1. Uncomment the Ollama service in `docker-compose.yml`
-2. Pull a model: `docker-compose exec ollama ollama pull llama2`
-3. Remove OpenAI API key from `.env`
-
-### Customizing Chunking
-
-Edit in `.env`:
-```env
-CHUNK_SIZE=1000        # Characters per chunk
-CHUNK_OVERLAP=200      # Overlap between chunks
-```
-
-## 🛠️ Development
-
-### Running Backend Locally
+## 🧪 Tests
 
 ```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+cd rag-system
+docker exec rag-backend python -m pytest app/tests/ -v   # 24 tests
+cd frontend && npx tsc -b                                 # must pass before building frontend
 ```
 
-### Running Frontend Locally
+## 🔒 Notes for production
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### API Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | API info |
-| `/health` | GET | Health check |
-| `/documents` | GET | List all documents |
-| `/documents/upload` | POST | Upload new document |
-| `/documents/{id}` | DELETE | Delete document |
-| `/chat` | POST | Chat with RAG |
-| `/chat/stream` | POST | Stream chat responses |
-| `/stats` | GET | System statistics |
-
-## 🧪 Testing
-
-```bash
-# Test backend
-cd backend
-pytest
-
-# Test API endpoints
-curl http://localhost:8000/health
-
-# Upload test document
-curl -X POST -F "file=@test.pdf" http://localhost:8000/documents/upload
-
-# Test chat
-curl -X POST \
-  -H "Content-Type: application/json" \
-  -d '{"query": "What is this document about?", "top_k": 5}' \
-  http://localhost:8000/chat
-```
-
-## 📊 Performance Considerations
-
-- **Chunk Size**: Smaller chunks = better retrieval, larger chunks = more context
-- **Top-K**: Higher values retrieve more documents but may add noise
-- **Embedding Model**: `text-embedding-ada-002` provides best quality
-- **Vector DB**: ChromaDB is suitable for prototypes; consider Pinecone/Milvus for scale
-
-## 🔒 Security Notes
-
-- Store API keys in `.env` file (never commit)
-- Use HTTPS in production
-- Implement authentication for production use
-- Set up proper CORS policies
-- Regular backups of `volumes/` directory
-
-## 🚀 Production Deployment
-
-### Scaling Considerations
-
-1. **Vector Database**: Migrate to Pinecone, Weaviate, or Milvus
-2. **Caching**: Add Redis for session storage
-3. **Queue**: Use Celery + Redis for document processing
-4. **Monitoring**: Add Prometheus/Grafana for metrics
-5. **Logging**: Centralized logging with ELK stack
-
-### Cloud Deployment
-
-```bash
-# Build for production
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-
-# Or deploy to Kubernetes
-kubectl apply -f k8s/
-```
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Backend won't start**
-```bash
-# Check logs
-docker-compose logs backend
-
-# Verify environment variables
-cat .env
-```
-
-**Documents not processing**
-```bash
-# Check supported formats
-# Ensure file size < 50MB
-# Check backend logs for errors
-```
-
-**Slow responses**
-```bash
-# Consider using OpenAI instead of local models
-# Reduce CHUNK_SIZE for faster embedding
-# Increase server resources
-```
-
-### Getting Help
-
-- Check API docs: http://localhost:8000/docs
-- Review logs: `docker-compose logs -f`
-- Open an issue on GitHub
-
-## 📈 Future Enhancements
-
-- [ ] Multi-user authentication
-- [ ] Document versioning
-- [ ] Advanced search filters
-- [ ] Conversation history
-- [ ] Export chat logs
-- [ ] Multi-language support
-- [ ] Image/document preview
-- [ ] Slack/Teams integration
-
-## 📄 License
-
-MIT License - feel free to use for your own projects!
-
-## 🙏 Acknowledgments
-
-- [LangChain](https://langchain.com/) for RAG framework
-- [ChromaDB](https://chromadb.dev/) for vector storage
-- [FastAPI](https://fastapi.tiangolo.com/) for backend
-- [shadcn/ui](https://ui.shadcn.com/) for UI components
-
----
-
-**Built with ❤️ for making company knowledge accessible**
-
-| Situation         | Command                        |
-| ----------------- | ------------------------------ |
-| First time        | `docker-compose up -d --build` |
-| Restart app       | `docker-compose up -d`         |
-| After `stop`      | `docker-compose start`         |
-| After code change | `docker-compose up -d --build` |
-| View logs         | `docker-compose logs -f`       |
-<!-- docker exec -it rag-ollama ollama pull mistral
-docker exec -it rag-ollama ollama pull nomic-embed-text -->
+- No authentication is implemented — add it before exposing beyond trusted users.
+- CORS is wide open; sessions and rate limits are in-memory (single-worker assumptions).
+- Back up `rag-system/volumes/` (documents, vectors, `metrics.jsonl`).

@@ -17,6 +17,9 @@ from pydantic import BaseModel, Field
 from .services.document_processor import DocumentProcessor
 from .services.vector_store import VectorStore
 from .services.rag_engine import RAGEngine
+from .services.guardrails import check_input, redact_pii, scan_document_text
+from .services.metrics_store import MetricsStore
+from .services.evaluator import accuracy_of, judge_answer, proxy_scores
 from .config import settings
 from .common.logger import log
 
@@ -52,6 +55,7 @@ except Exception as e:
     log.error(f"HybridStore disabled: {e}")
     hybrid_store = None
 rag_engine = RAGEngine(vector_store, hybrid_store=hybrid_store)
+metrics = MetricsStore()
 
 log.info(
     f"DocumentProcessor: pdf_extractor={doc_processor.pdf_extractor} "
@@ -80,6 +84,13 @@ class ChatResponse(BaseModel):
     sources: List[dict]
     session_id: str
     processing_time: float
+    accuracy_pct: Optional[float] = Field(None, description="Blended accuracy score 0-100 (proxy instantly, refined by async judge)")
+    request_id: Optional[str] = Field(None, description="Metrics record id for dashboard deep-link")
+
+
+class FeedbackRequest(BaseModel):
+    request_id: str = Field(..., description="Metrics record id from chat response")
+    vote: str = Field(..., description="'up', 'down', or 'clear' (undo my vote)")
 
 
 class DocumentInfo(BaseModel):
@@ -266,18 +277,40 @@ async def delete_document(doc_id: str):
 
 
 @app.post("/chat", response_model=ChatResponse, tags=["Chat"])
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
     """
     Chat with the RAG system.
     Retrieves relevant documents and generates an answer.
     """
     import time
     start_time = time.time()
-    
+
     try:
         # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
         log.info(f"session_id  ={session_id}")
+
+        # Layer 1: input guardrails (rate → injection → pii → toxic → off-topic)
+        guard = check_input(request.query, session_id)
+        if guard.action == "block":
+            entry = metrics.record({
+                "session_id": session_id,
+                "query": redact_pii(request.query)[:500],
+                "answer": guard.message,
+                "sources_count": 0,
+                "guardrail_action": "block",
+                "guardrail_category": guard.category,
+                "latency_ms": int((time.time() - start_time) * 1000),
+            })
+            return ChatResponse(
+                answer=guard.message or "",
+                sources=[],
+                session_id=session_id,
+                processing_time=round(time.time() - start_time, 2),
+                accuracy_pct=None,
+                request_id=entry["id"],
+            )
+
         # Get response from RAG engine
         result = await rag_engine.chat(
             query=request.query,
@@ -285,44 +318,191 @@ async def chat(request: ChatRequest):
             top_k=request.top_k
         )
         log.info(f"Result  ={result}")
-        
+
         processing_time = time.time() - start_time
         log.info(f"hey processing_time ={processing_time}")
-        
+
+        # Instant proxy scores (no model call) on full retrieved contexts
+        contexts = result.get("contexts", [])
+        scores = proxy_scores(request.query, result["answer"], contexts)
+        accuracy = accuracy_of(scores)
+        entry = metrics.record({
+            "session_id": session_id,
+            "query": redact_pii(request.query)[:500],
+            "answer": redact_pii(result["answer"])[:1000],
+            "sources_count": len(result["sources"]),
+            "doc_ids": sorted({s.get("filename", "?") for s in result["sources"]}),
+            "guardrail_action": "allow",
+            "faithfulness_pct": scores["faithfulness_pct"],
+            "relevancy_pct": scores["relevancy_pct"],
+            "precision_pct": scores["precision_pct"],
+            "accuracy_pct": accuracy,
+            "latency_ms": int(processing_time * 1000),
+        })
+        # Async local-LLM judge refines the record without blocking chat
+        background_tasks.add_task(
+            _judge_and_refine,
+            entry["id"], request.query,
+            "\n---\n".join(contexts)[:2500], result["answer"],
+        )
+
         return ChatResponse(
             answer=result["answer"],
             sources=result["sources"],
             session_id=session_id,
-            processing_time=round(processing_time, 2)
+            processing_time=round(processing_time, 2),
+            accuracy_pct=accuracy,
+            request_id=entry["id"],
         )
-        
+
     except Exception as e:
         log.error(e)
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
 
+async def _judge_and_refine(request_id: str, query: str,
+                            context: str, answer: str) -> None:
+    """Background local-judge: refine metrics record with real scores."""
+    try:
+        scores = await judge_answer(rag_engine.llm, query, context, answer)
+        if not scores:
+            return
+        jf = scores.get("judge_faithfulness", 0) or 0
+        jr = scores.get("judge_relevancy", 0) or 0
+        prev = next((e for e in metrics.ring
+                     if e.get("id") == request_id), {})
+        prec = prev.get("precision_pct", 0) or 0
+        scores["accuracy_pct"] = round(0.5 * jf + 0.3 * jr + 0.2 * prec, 1)
+        metrics.refine(request_id, scores)
+    except Exception as e:
+        log.error(f"judge refine failed: {e}")
+
+
+@app.get("/metrics/overview", tags=["Metrics"])
+async def metrics_overview():
+    """Dashboard KPIs: accuracy averages, block rate, latency percentiles."""
+    return metrics.overview()
+
+
+@app.get("/metrics/requests", tags=["Metrics"])
+async def metrics_requests(limit: int = 50, offset: int = 0):
+    """Per-request log with accuracy % (newest first)."""
+    return metrics.requests(limit=min(limit, 200), offset=offset)
+
+
+@app.get("/metrics/timeseries", tags=["Metrics"])
+async def metrics_timeseries(bucket: str = "hour", limit: int = 48):
+    """Accuracy/latency buckets for dashboard graphs."""
+    return metrics.timeseries(bucket=bucket, limit=min(limit, 200))
+
+
+@app.get("/guardrails/events", tags=["Metrics"])
+async def guardrail_events(limit: int = 50):
+    """Blocked-request feed for the dashboard."""
+    return metrics.guardrail_events(limit=min(limit, 200))
+
+
+@app.post("/metrics/feedback", tags=["Metrics"])
+async def metrics_feedback(body: FeedbackRequest):
+    """Thumbs up/down on a response → golden-set candidate signal.
+
+    vote='clear' undoes the voter's own vote (sets it back to None).
+    """
+    if body.vote not in ("up", "down", "clear"):
+        raise HTTPException(status_code=400, detail="vote must be 'up', 'down', or 'clear'")
+    rec = metrics.feedback(body.request_id, None if body.vote == "clear" else body.vote)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="request_id not found")
+    return {"ok": True}
+
+
+@app.post("/metrics/reset", tags=["Metrics"])
+async def metrics_reset():
+    """Wipe all dashboard metrics (requests, votes, judge scores).
+
+    Scope is metrics only — documents and vectors are untouched.
+    """
+    removed = metrics.reset()
+    return {"ok": True, "removed": removed}
+
+
 @app.post("/chat/stream", tags=["Chat"])
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
     """
     Stream chat responses from the RAG system.
     """
     from fastapi.responses import StreamingResponse
-    
+    import asyncio
+    import json as _json
+    import time as _time
+
+    t0 = _time.time()
+    session_id = request.session_id or str(uuid.uuid4())
+
+    # Layer 1 input gate applies to streaming too
+    guard = check_input(request.query, session_id)
+
     async def generate():
-        session_id = request.session_id or str(uuid.uuid4())
-        
+        if guard.action == "block":
+            entry = metrics.record({
+                "session_id": session_id,
+                "query": redact_pii(request.query)[:500],
+                "answer": guard.message,
+                "sources_count": 0,
+                "guardrail_action": "block",
+                "guardrail_category": guard.category,
+                "latency_ms": int((_time.time() - t0) * 1000),
+            })
+            yield f"data: {_json.dumps({'type': 'sources', 'sources': []})}\n\n"
+            yield f"data: {_json.dumps({'type': 'content', 'content': guard.message})}\n\n"
+            yield f"data: {_json.dumps({'type': 'done', 'accuracy_pct': None, 'request_id': entry['id']})}\n\n"
+            yield "data: [DONE]\n\n"
+            return
+
+        sources: list = []
+        parts: list = []
         async for chunk in rag_engine.chat_stream(
             query=request.query,
             session_id=session_id,
             top_k=request.top_k
         ):
+            try:
+                msg = _json.loads(chunk)
+                if msg.get("type") == "sources":
+                    sources = msg.get("sources", [])
+                elif msg.get("type") == "content":
+                    parts.append(msg.get("content", ""))
+            except Exception:
+                pass
             yield f"data: {chunk}\n\n"
-        
+
+        answer = "".join(parts)
+        previews = [s.get("content_preview", "") for s in sources]
+        scores = proxy_scores(request.query, answer, previews)
+        accuracy = accuracy_of(scores)
+        entry = metrics.record({
+            "session_id": session_id,
+            "query": redact_pii(request.query)[:500],
+            "answer": redact_pii(answer)[:1000],
+            "sources_count": len(sources),
+            "guardrail_action": "allow",
+            "faithfulness_pct": scores["faithfulness_pct"],
+            "relevancy_pct": scores["relevancy_pct"],
+            "precision_pct": scores["precision_pct"],
+            "accuracy_pct": accuracy,
+            "latency_ms": int((_time.time() - t0) * 1000),
+        })
+        background_tasks.add_task(
+            _judge_and_refine, entry["id"], request.query,
+            "\n---\n".join(previews)[:2500], answer,
+        )
+        yield f"data: {_json.dumps({'type': 'done', 'accuracy_pct': accuracy, 'request_id': entry['id']})}\n\n"
         yield "data: [DONE]\n\n"
-    
+
     return StreamingResponse(
         generate(),
-        media_type="text/event-stream"
+        media_type="text/event-stream",
+        background=background_tasks,
     )
 
 
@@ -350,6 +530,32 @@ def process_document_task(doc_id: str, file_path: str, original_filename: str):
         _set(15, "Extracting text")
         # Extract text from document
         chunks = doc_processor.process_file(file_path, doc_id)
+
+        # Layer 2 ingestion scan: drop chunks carrying indirect prompt
+        # injection; quarantine the whole doc if nothing trustworthy remains.
+        trusted = []
+        quarantined = 0
+        for ch in chunks:
+            scan = scan_document_text(ch.content)
+            if scan.action == "block":
+                quarantined += 1
+                log.error(f"quarantined chunk {ch.chunk_index} of {doc_id}: {scan.matches}")
+            else:
+                ch.metadata["trusted"] = True
+                trusted.append(ch)
+        if quarantined:
+            metrics.record({
+                "session_id": "ingestion",
+                "query": f"ingest:{original_filename}"[:200],
+                "answer": f"quarantined {quarantined}/{len(chunks)} chunks",
+                "sources_count": 0,
+                "guardrail_action": "block",
+                "guardrail_category": "indirect_injection",
+                "latency_ms": 0,
+            })
+        if not trusted:
+            raise ValueError("Document quarantined: no trustworthy content found")
+        chunks = trusted
 
         _set(65, f"Embedding {len(chunks)} chunks", chunk_count=len(chunks))
         # Add to vector store

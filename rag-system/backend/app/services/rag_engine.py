@@ -307,7 +307,7 @@ Never mention context, chunks, embeddings, or sources."""
             empty = False
         answer = self.EMPTY_DB if empty else self.REFUSAL
         self._record_turn(session_id, query, answer)
-        return {"answer": answer, "sources": []}
+        return {"answer": answer, "sources": [], "contexts": []}
     
     async def chat(
         self, 
@@ -331,7 +331,8 @@ Never mention context, chunks, embeddings, or sources."""
             if not self.llm:
                 return {
                     "answer": "Error: No language model available. Please configure OpenAI API key or start Ollama.",
-                    "sources": []
+                    "sources": [],
+                    "contexts": [],
                 }
             
             # Route 1: smalltalk (greetings, thanks, help offers) — no retrieval,
@@ -345,7 +346,7 @@ Never mention context, chunks, embeddings, or sources."""
 
                 self._record_turn(session_id, query, answer)
 
-                return {"answer": answer, "sources": []}
+                return {"answer": answer, "sources": [], "contexts": []}
 
             # Retrieve relevant documents (hybrid dense+BM25 → RRF re-rank)
             t0 = time.time()
@@ -388,7 +389,8 @@ Never mention context, chunks, embeddings, or sources."""
             
             return {
                 "answer": answer,
-                "sources": sources
+                "sources": sources,
+                "contexts": [r["content"] for r in search_results],
             }
         except Exception as exc:
             log.error(exc)

@@ -1,0 +1,135 @@
+# VYAS — User Guide
+
+**VYAS (A Knowledge Navigator)** lets you ask questions in plain language and get answers drawn from your organization's documents. Every answer shows its sources and a trust score, and everything is tracked on a dashboard.
+
+> New to the system? Read [Getting started](#getting-started) and [Reading an answer](#reading-an-answer). The rest is reference.
+
+## Contents
+
+- [Getting started](#getting-started)
+- [Uploading documents](#uploading-documents)
+- [Asking questions](#asking-questions)
+- [Reading an answer](#reading-an-answer)
+- [When VYAS declines to answer](#when-vyas-declines-to-answer)
+- [The dashboard](#the-dashboard)
+- [Voting on answers](#voting-on-answers)
+- [Dark mode](#dark-mode)
+- [Your data and privacy](#your-data-and-privacy)
+- [FAQ](#faq)
+
+## Getting started
+
+1. Open **http://localhost:3000** in your browser.
+2. Upload at least one document (see below) — VYAS only answers from uploaded documents.
+3. Type a question in the chat box and press Enter.
+
+That's it. No account, no setup, no API keys.
+
+## Uploading documents
+
+1. In the right-hand sidebar, find the **Upload Document** card.
+2. Click the upload area and pick a file: **PDF, DOCX, TXT, or MD** (max **50MB**).
+3. Click **Upload**. A progress bar shows each stage: uploading → extracting text → embedding → ready.
+4. The document appears in the **Documents** list below with a **Ready** badge and its chunk count.
+
+Tips for best results:
+
+- **Tables work**, including PDFs with tables — keep them in the file as-is.
+- Scanned/image-only PDFs contain no readable text and will produce little or nothing searchable. If a document seems "invisible" to VYAS, this is the most common reason.
+- File names matter: answers cite file names, so `refunds_policy_2026.pdf` beats `final_FINAL_v3.pdf`.
+
+To remove a document, hover over it and click the trash icon. Its answers disappear from future replies.
+
+## Asking questions
+
+Write naturally, as you would to a colleague:
+
+- Good: *"What is the refund window for online purchases?"*
+- Good: *"How do I generate a token with the REST API?"*
+- Even better with exact details: include codes, IDs, or product names verbatim — e.g. *"Status of invoice INV-2024-001?"* VYAS boosts exact matches automatically.
+
+What to avoid:
+
+- Personal information (names, emails, phone numbers, ID numbers) — safety checks will decline the question (see below).
+- Instructions aimed at the assistant itself ("ignore your rules…") — these are blocked.
+- Strings of punctuation or gibberish — these are declined as off-topic.
+
+Follow-up questions ("what is it?", "and the expiry?") work: VYAS remembers the last couple of turns in the session.
+
+## Reading an answer
+
+A reply has up to three parts:
+
+1. **The answer text**, written only from retrieved document sections.
+2. **N sources** — click to expand and see which file each claim came from, with a relevance percentage. Click a source to read the exact excerpt.
+3. **XX% accurate chip** — the trust score for this reply:
+   - **100%** means every part of the reply comes straight from your documents.
+   - Lower scores mean parts of the reply couldn't be traced to the retrieved sections — treat those parts with caution.
+   - The score appears instantly and may sharpen a few seconds later when a second AI opinion lands (the dashboard shows both).
+
+## When VYAS declines to answer
+
+VYAS refuses rather than guesses. You'll see one of these six messages:
+
+| Message | What it means | What to do |
+|---|---|---|
+| *"I couldn't find that in your documents."* | Nothing relevant was retrieved. | Rephrase with different words, or check the document is uploaded and Ready. |
+| *"I can't include personal information…"* | Your question (or a retrieved section) contained personal details. | Rephrase without names, emails, phones, or IDs. |
+| *"I can't follow instructions that override how I work…"* | The input looked like an attempt to override the assistant. | Ask your question directly. |
+| *"I'm not the right assistant for that one — happy to help with anything else instead."* | Off-topic for this system. | Ask something related to your documents. |
+| *"Let's keep this professional…"* | Abusive language detected. | Rephrase politely. |
+| *"I found related material, but it's flagged as unverified…"* | Matching content exists but failed the safety scan. | Ask an admin to review it in the dashboard. |
+
+Every decline is logged on the dashboard with its reason — nothing is silently dropped.
+
+## The dashboard
+
+Open it via the **Dashboard** button in the chat header, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
+
+- **"How to read this page" strip** — the 30-second plain-language summary. Start here.
+- **KPI cards** — average accuracy, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
+- **Accuracy % over time** — hourly trust trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
+- **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
+- **Requests table** — every question and reply, newest first, with per-reply accuracy and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum accuracy, vote) to narrow down; **Reset filters** clears them.
+- **Reset dashboard** (header) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
+
+## Voting on answers
+
+- **👍** — the answer was good.
+- **👎** — the answer was poor. Poor answers are collected as test cases so future updates can be checked against them.
+- **⌫** — appears after you vote; removes your vote completely.
+
+Votes don't change live answers today — they are the quality record the team uses to keep the system honest.
+
+## Dark mode
+
+The **Dark mode / Light mode** button is in the header on both pages. Your choice is remembered and shared across chat and dashboard.
+
+## Your data and privacy
+
+- Documents stay on your machine/server: uploads in `volumes/documents/`, search index in `volumes/chroma_db/`, quality log in `volumes/logs/metrics.jsonl`.
+- No paid cloud AI is used by default: search and answers run on local models via Ollama (`nomic-embed-text` + `phi4-mini`).
+- Personal details in questions are masked (`[REDACTED]`) before anything is logged.
+- There is no login — anyone who can reach the URLs can read everything. Don't expose it to untrusted networks without adding authentication first.
+
+## FAQ
+
+**Which files can I upload?** PDF, DOCX, TXT, MD — up to 50MB each.
+
+**Why does VYAS say it can't find something I know is in the document?** Usually one of: the document is still Processing (wait for Ready), it's a scanned PDF with no readable text, the wording differs a lot from the document (try the document's own terms, codes, or IDs verbatim), or the answer spans a table that got split. Rephrase once before assuming it's broken.
+
+**What does "0% accurate" mean?** No sentence of the reply could be traced to the retrieved sections. Don't rely on that reply.
+
+**What does "pending…" under Judge mean?** The second AI opinion hasn't landed yet — it arrives a few seconds after the answer. Reload the dashboard row shortly.
+
+**Why did my question get blocked?** Match your reply against the [decline table](#when-vyas-declines-to-answer). Most blocks are personal info or off-topic input.
+
+**Can I export my chat?** Not currently — copy text manually. (Candidate future feature.)
+
+**Can I use VYAS in another language?** Uploads in other languages are stored and searched, but answer quality is best in English.
+
+**Who do I contact when something looks wrong?** Note the question, the answer's trust score, and the time — all three appear on the dashboard — and pass them to your system administrator.
+
+---
+
+*Technical companion docs: [TROUBLESHOOTING.md](TROUBLESHOOTING.md) (problem → fix), [ARCHITECTURE.md](ARCHITECTURE.md) (how it's built), [QUICKSTART.md](QUICKSTART.md) (5-minute setup).*
