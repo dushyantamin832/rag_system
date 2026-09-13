@@ -21,10 +21,23 @@ class DocumentChunk:
 
 class DocumentProcessor:
     """Process various document formats and extract text chunks."""
-    
-    def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 200):
+
+    VALID_PDF_EXTRACTORS = ("pymupdf", "pypdf")
+
+    def __init__(
+        self,
+        chunk_size: int = 1500,
+        chunk_overlap: int = 300,
+        pdf_extractor: str = "pymupdf",
+    ):
+        if pdf_extractor not in self.VALID_PDF_EXTRACTORS:
+            raise ValueError(
+                f"Unknown pdf_extractor={pdf_extractor!r}. "
+                f"Valid options: {', '.join(self.VALID_PDF_EXTRACTORS)}"
+            )
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
+        self.pdf_extractor = pdf_extractor
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
@@ -34,7 +47,7 @@ class DocumentProcessor:
     
     def health_check(self) -> str:
         """Check if the processor is healthy."""
-        return "healthy"
+        return f"healthy (pdf_extractor: {self.pdf_extractor})"
     
     def process_file(self, file_path: str, doc_id: str) -> List[DocumentChunk]:
         """
@@ -65,22 +78,47 @@ class DocumentProcessor:
         return chunks
     
     def _extract_pdf(self, file_path: str) -> str:
-        """Extract text from PDF file."""
+        """Extract text from PDF file using the configured extractor flag."""
+        if self.pdf_extractor == "pymupdf":
+            return self._extract_pdf_pymupdf(file_path)
+        return self._extract_pdf_pypdf(file_path)
+
+    def _extract_pdf_pymupdf(self, file_path: str) -> str:
+        """Extract text from PDF file with PyMuPDF (MuPDF C engine)."""
+        try:
+            import pymupdf
+
+            doc = pymupdf.open(file_path)
+            text_parts = []
+
+            for page_num, page in enumerate(doc, 1):
+                page_text = page.get_text("text")
+                if page_text.strip():
+                    text_parts.append(f"[Page {page_num}]\n{page_text}")
+
+            doc.close()
+            return "\n\n".join(text_parts)
+
+        except Exception as e:
+            raise Exception(f"Failed to extract PDF (pymupdf): {str(e)}")
+
+    def _extract_pdf_pypdf(self, file_path: str) -> str:
+        """Extract text from PDF file with pypdf (pure Python)."""
         try:
             from pypdf import PdfReader
-            
+
             reader = PdfReader(file_path)
             text_parts = []
-            
+
             for page_num, page in enumerate(reader.pages, 1):
                 page_text = page.extract_text()
                 if page_text.strip():
                     text_parts.append(f"[Page {page_num}]\n{page_text}")
-            
+
             return "\n\n".join(text_parts)
-            
+
         except Exception as e:
-            raise Exception(f"Failed to extract PDF: {str(e)}")
+            raise Exception(f"Failed to extract PDF (pypdf): {str(e)}")
     
     def _extract_docx(self, file_path: str) -> str:
         """Extract text from DOCX file."""
@@ -147,13 +185,17 @@ class DocumentProcessor:
         texts = self.text_splitter.split_text(text)
         
         chunks = []
+        is_pdf = Path(file_path).suffix.lower() == ".pdf"
         for i, chunk_text in enumerate(texts):
             metadata = {
                 "doc_id": doc_id,
                 "filename": filename,
                 "chunk_index": i,
                 "total_chunks": len(texts),
-                "source": file_path
+                "source": file_path,
+                # Tracks which PDF extractor produced this chunk so a
+                # later extractor-flag switch can warn about stale vectors.
+                "extractor": self.pdf_extractor if is_pdf else "native",
             }
             
             chunks.append(DocumentChunk(

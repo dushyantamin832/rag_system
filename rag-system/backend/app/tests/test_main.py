@@ -4,6 +4,7 @@ Tests for the RAG System API.
 
 import pytest
 from fastapi.testclient import TestClient
+from pathlib import Path
 
 from ..main import app
 
@@ -73,3 +74,26 @@ def test_smalltalk_intent_includes_greeting_help():
     assert rag_engine._classify_intent("What can you do?") == "smalltalk"
     assert rag_engine._classify_intent("What is AI?") == "document-seeking"
     assert rag_engine._classify_intent("What is the refund policy?") == "document-seeking"
+
+
+def test_pdf_extractor_flag_dispatch():
+    """Extractor flag must select the backend and reject unknown values."""
+    from ..services.document_processor import DocumentProcessor
+
+    assert DocumentProcessor(pdf_extractor="pymupdf").pdf_extractor == "pymupdf"
+    assert DocumentProcessor(pdf_extractor="pypdf").pdf_extractor == "pypdf"
+    with pytest.raises(ValueError, match="Unknown pdf_extractor"):
+        DocumentProcessor(pdf_extractor="tesseract")
+
+
+def test_pdf_extractors_agree_on_sample():
+    """Both extractors must read the sample PDF with [Page N] formatting."""
+    from ..services.document_processor import DocumentProcessor
+
+    pdfs = list(Path("/app/uploads").glob("*.pdf"))
+    if not pdfs:
+        pytest.skip("no sample PDF in /app/uploads")
+    for flag in ("pymupdf", "pypdf"):
+        text = DocumentProcessor(pdf_extractor=flag)._extract_pdf(str(pdfs[0]))
+        assert "[Page 1]" in text
+        assert len(text) > 100

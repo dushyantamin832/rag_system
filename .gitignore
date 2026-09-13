@@ -100,3 +100,5 @@ docker-compose.override.yml
 .LSOverride
 
 volumes/
+
+code_compare/

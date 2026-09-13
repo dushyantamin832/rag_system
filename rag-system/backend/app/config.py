@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     COLLECTION_NAME: str = "business_documents"
     
     # Document Processing Settings
-    CHUNK_SIZE: int = 1000
-    CHUNK_OVERLAP: int = 200
+    CHUNK_SIZE: int = 1500
+    CHUNK_OVERLAP: int = 300
+    PDF_EXTRACTOR: str = "pymupdf"  # "pymupdf" | "pypdf" (flag-based, switch via env)
     UPLOAD_DIR: str = "/app/uploads"
     MAX_FILE_SIZE: int = 50 * 1024 * 1024  # 50MB
     

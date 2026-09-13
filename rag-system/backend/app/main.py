@@ -40,9 +40,15 @@ app.add_middleware(
 doc_processor = DocumentProcessor(
     chunk_size=settings.CHUNK_SIZE,
     chunk_overlap=settings.CHUNK_OVERLAP,
+    pdf_extractor=getattr(settings, "PDF_EXTRACTOR", "pymupdf"),
 )
 vector_store = VectorStore()
 rag_engine = RAGEngine(vector_store)
+
+log.info(
+    f"DocumentProcessor: pdf_extractor={doc_processor.pdf_extractor} "
+    f"chunk_size={settings.CHUNK_SIZE} chunk_overlap={settings.CHUNK_OVERLAP}"
+)
 
 # In-memory registry for background ingestion tasks.
 # Merged into GET /documents so the UI can poll without manual refresh.
@@ -176,6 +182,32 @@ async def upload_document(
 async def list_documents():
     """List all uploaded documents, including in-progress uploads."""
     stored = vector_store.list_documents()
+    # Warn-only stale-vector check: chunks extracted with a different PDF
+    # extractor flag than the active one (re-upload to refresh vectors).
+    # "unknown" = ingested before extractor tagging (legacy pypdf-era).
+    active = doc_processor.pdf_extractor
+    stale = {
+        d["filename"]
+        for d in stored
+        if d.get("extractor") not in (None, "unknown", "native", active)
+    }
+    legacy = {
+        d["filename"]
+        for d in stored
+        if d.get("extractor") in (None, "unknown")
+        and d["filename"].lower().endswith(".pdf")
+    }
+    if stale:
+        log.info(
+            f"Stale vectors: {sorted(stale)} were extracted with a different "
+            f"PDF extractor than active={active}. Re-upload to refresh."
+        )
+    if legacy:
+        log.info(
+            f"Possibly stale vectors (pre-tagging, likely pypdf-era): "
+            f"{sorted(legacy)}. Active extractor={active}; "
+            f"re-upload to refresh."
+        )
     stored_ids = {d["id"] for d in stored}
     # Merge pending tasks that haven't landed in ChromaDB yet.
     pending = [

@@ -197,7 +197,10 @@ class VectorStore:
                         "filename": metadata.get("filename", "Unknown"),
                         "upload_date": metadata.get("upload_date", "Unknown"),
                         "status": "processed",
-                        "chunk_count": 0
+                        "chunk_count": 0,
+                        # Which PDF extractor produced these vectors
+                        # ("unknown" for chunks ingested before tagging).
+                        "extractor": metadata.get("extractor", "unknown"),
                     }
                 if doc_id:
                     documents[doc_id]["chunk_count"] += 1
