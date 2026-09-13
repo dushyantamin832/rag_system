@@ -24,16 +24,20 @@ class Settings(BaseSettings):
     COLLECTION_NAME: str = "business_documents"
     
     # Document Processing Settings
-    CHUNK_SIZE: int = 1500
-    CHUNK_OVERLAP: int = 300
+    CHUNK_SIZE: int = 600
+    CHUNK_OVERLAP: int = 120
     PDF_EXTRACTOR: str = "pymupdf"  # "pymupdf" | "pypdf" (flag-based, switch via env)
     UPLOAD_DIR: str = "/app/uploads"
     MAX_FILE_SIZE: int = 50 * 1024 * 1024  # 50MB
     
     # RAG Settings
-    DEFAULT_TOP_K: int = 3
-    SIMILARITY_THRESHOLD: float = 0.5
+    DEFAULT_TOP_K: int = 5
+    SIMILARITY_THRESHOLD: float = 0.3
     MAX_CONTEXT_LENGTH: int = 4000
+    # Hybrid retrieval (dense + BM25) settings — free/local, no paid reranker.
+    RETRIEVAL_K: int = 20        # candidates per branch before RRF fusion
+    RRF_K: int = 60              # RRF constant: score += 1/(RRF_K + rank)
+    ENABLE_LOCAL_REWRITE: bool = False  # opt-in query rewrite via local Ollama
     
     # Local Model Settings (fallback if no OpenAI key)
     USE_LOCAL_MODELS: bool = False

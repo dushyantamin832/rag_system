@@ -42,7 +42,9 @@ class DocumentProcessor:
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
             length_function=len,
-            separators=["\n\n", "\n", ". ", " ", ""]
+            # Table-aware order: keep markdown pipe-rows and page markers
+            # together before falling back to sentences/words.
+            separators=["\n\n", "\n|", "\n", ". ", "| ", " ", ""]
         )
     
     def health_check(self) -> str:
@@ -157,20 +159,24 @@ class DocumentProcessor:
             raise Exception(f"Failed to extract text: {str(e)}")
     
     def _clean_text(self, text: str) -> str:
-        """Clean and normalize extracted text."""
-        # Remove excessive whitespace
-        text = re.sub(r'\s+', ' ', text)
-        
-        # Remove excessive newlines
-        text = re.sub(r'\n{3,}', '\n\n', text)
-        
-        # Remove null bytes
-        text = text.replace('\x00', '')
-        
-        # Strip leading/trailing whitespace
-        text = text.strip()
-        
-        return text
+        """Clean and normalize extracted text while preserving structure.
+
+        Previous version collapsed ALL whitespace (including newlines) into
+        single spaces, which destroyed tables, lists, and [Page N] markers.
+        This version preserves newlines and pipe-table structure.
+        """
+        # Normalize line endings and strip null bytes first
+        text = text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n")
+
+        # Collapse horizontal whitespace (spaces/tabs) but keep newlines
+        text = re.sub(r"[ \t\u00a0]+", " ", text)
+        # Strip trailing spaces on each line
+        text = "\n".join(line.rstrip() for line in text.split("\n"))
+
+        # Collapse 3+ blank lines to a double newline (paragraph break)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+
+        return text.strip()
     
     def _create_chunks(
         self, 
@@ -178,7 +184,7 @@ class DocumentProcessor:
         doc_id: str, 
         file_path: str
     ) -> List[DocumentChunk]:
-        """Split text into chunks with metadata."""
+        """Split text into table-aware chunks with retrieval metadata."""
         filename = Path(file_path).name
         
         # Split text into chunks
@@ -186,7 +192,14 @@ class DocumentProcessor:
         
         chunks = []
         is_pdf = Path(file_path).suffix.lower() == ".pdf"
+        current_page = 1
         for i, chunk_text in enumerate(texts):
+            # Track last [Page N] marker seen so each chunk knows its page.
+            for m in re.finditer(r"\[Page (\d+)\]", chunk_text):
+                current_page = int(m.group(1))
+            has_table = "|" in chunk_text or re.search(
+                r"^\s*\|.*\|\s*$", chunk_text, re.MULTILINE
+            ) is not None
             metadata = {
                 "doc_id": doc_id,
                 "filename": filename,
@@ -196,6 +209,9 @@ class DocumentProcessor:
                 # Tracks which PDF extractor produced this chunk so a
                 # later extractor-flag switch can warn about stale vectors.
                 "extractor": self.pdf_extractor if is_pdf else "native",
+                # New retrieval metadata for hybrid search + filtering.
+                "page_no": current_page,
+                "has_table": has_table,
             }
             
             chunks.append(DocumentChunk(

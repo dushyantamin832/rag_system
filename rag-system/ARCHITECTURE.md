@@ -9,30 +9,36 @@
 
 ┌─────────────────────┐         ┌─────────────────────┐         ┌─────────────┐
 │   REACT FRONTEND    │◄───────►│   FASTAPI BACKEND   │◄───────►│  CHROMADB   │
-│   (Port 3000)       │  HTTP   │   (Port 8000)       │  gRPC   │  (Vectors)  │
+│   (Port 3000)       │  HTTP   │   (Port 8000)       │  cosine │  (Dense)    │
 └─────────────────────┘         └─────────────────────┘         └─────────────┘
-                                         │
-                                         ▼
-                              ┌─────────────────────┐
-                              │  DOCUMENT PROCESSOR │
-                              │  • PDF Parser       │
-                              │  • DOCX Parser      │
-                              │  • Text Chunker     │
-                              └─────────────────────┘
-                                         │
-                                         ▼
-                              ┌─────────────────────┐
-                              │   EMBEDDING MODEL   │
-                              │  • OpenAI Ada-002   │
-                              │  • Local (fallback) │
-                              └─────────────────────┘
-                                         │
-                                         ▼
-                              ┌─────────────────────┐
-                              │   LANGUAGE MODEL    │
-                              │  • GPT-3.5/4        │
-                              │  • Local LLM (opt)  │
-                              └─────────────────────┘
+                                          │         ┌─────────────────────┐
+                                          │         │ BM25 SPARSE INDEX   │
+                                          │         │ (bm25.pkl, local)   │
+                                          │         └─────────────────────┘
+                                          ▼
+                               ┌─────────────────────┐
+                               │ HYBRID RETRIEVER    │
+                               │ • Dense top-20      │
+                               │ • BM25 top-20       │
+                               │ • RRF re-rank (K=60)│
+                               │ • Exact-term boost  │
+                               └─────────────────────┘
+                                          │
+                                          ▼
+                               ┌─────────────────────┐
+                               │ DOCUMENT PROCESSOR  │
+                               │ • PDF (pymupdf)     │
+                               │ • DOCX / TXT / MD   │
+                               │ • Table-aware 600/120│
+                               └─────────────────────┘
+                                          │
+                                          ▼
+                               ┌─────────────────────┐
+                               │   MODELS (local)    │
+                               │  • nomic-embed-text │
+                               │  • phi4-mini:3.8b   │
+                               │  (Ollama, no paid)  │
+                               └─────────────────────┘
 ```
 
 ## Data Flow
@@ -42,30 +48,35 @@
 ```
 ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
 │  Upload  │───►│  Extract │───►│  Chunk   │───►│  Embed   │───►│  Store   │
-│  File    │    │  Text    │    │  Text    │    │  Chunks  │    │  Vectors │
+│  File    │    │  Text    │    │  Text    │    │  + BM25  │    │  Dual    │
 └──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
      │               │               │               │               │
-   PDF/DOCX      PyPDF/Docx      Recursive      OpenAI/Local    ChromaDB
-   TXT/MD         Parser         Character      Embeddings      Collection
-                                  Splitter
+   PDF/DOCX      pymupdf/docx    Table-aware     nomic-embed    ChromaDB
+   TXT/MD        +[Page N]       600/120         +BM25 tokens   +bm25.pkl
+                 markers         atomic tables   (local)
 ```
 
-### Chat Query Flow (strictly docs-only)
+### Chat Query Flow (hybrid + RRF re-rank, strictly docs-only)
 
 ```
 ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│  User    │───►│ Classify │───►│  Embed   │───►│  Search  │───►│ Generate │
-│  Query   │    │ intent   │    │  Query   │    │  Vectors │    │ or Refuse│
+│  User    │───►│ Classify │───►│  Hybrid  │───►│   RRF    │───►│ Generate │
+│  Query   │    │ intent   │    │ Retrieve │    │ Re-rank  │    │ or Refuse│
 └──────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
                      │               │               │               │
-                 smalltalk →     Same as        Similarity      top_score >=
-                 friendly      documents      Search (top_k=3)  threshold →
-                 1-2 lines,                       │             grounded answer
-                 no retrieval                  below →         with cites;
-                 no sources                instant refusal:    else exactly
-                                 "I couldn't find that in your documents."
-                                 (no LLM call, no general knowledge)
+                 smalltalk →    Dense top-20    1/(60+rank)     lexical hit
+                 friendly       BM25 top-20     exact-term      bypasses dense
+                 no retrieval   exact pin       pin-to-top      threshold (0.3);
+                 no sources     (codes/IDs)     → top-5         else refusal
+                                                 +parent ctx    (no LLM call)
 ```
+
+Re-rank detail: `hybrid_store.py::hybrid_search` fuses both branches with
+Reciprocal Rank Fusion (`fused += 1/(RRF_K + rank)`), then sorts with
+verbatim exact-match (`CODE-123`, `"quoted"`, ACRONYM) pinned first.
+Logs per hit: `dense_rank, bm25_rank, fused_score, exact_match`.
+No paid reranker (Cohere/Jina) and no torch cross-encoder — BM25+RRF only
+per deployment constraint (<1000 chunks, CPU-only, zero cost).
 
 ## Component Details
 
@@ -97,13 +108,13 @@
 - `vector_store.py`: ChromaDB integration
 - `rag_engine.py`: LLM interaction and context building
 
-### 3. Vector Database (ChromaDB)
+### 3. Vector Database (ChromaDB) + Sparse Index (BM25)
 
 **Responsibilities:**
-- Store document embeddings
-- Perform similarity search
-- Metadata filtering
-- Persistence
+- ChromaDB: store document embeddings, cosine similarity search
+- `bm25.pkl`: in-memory BM25 sparse index mirroring Chroma membership
+- `hybrid_store.py`: dual-write add/delete/reset, RRF fusion re-rank
+- Persistence: `volumes/chroma_db/` holds both Chroma files and `bm25.pkl`
 
 **Schema:**
 ```json
@@ -115,23 +126,36 @@
     "doc_id": "uuid",
     "filename": "document.pdf",
     "chunk_index": 0,
-    "total_chunks": 10
+    "total_chunks": 10,
+    "page_no": 3,
+    "has_table": true,
+    "extractor": "pymupdf",
+    "upload_date": "2026-09-13T...",
+    "status": "processed"
   }
 }
 ```
 
+**Re-rank (RRF + exact-match, no paid service):**
+- Retrieve `RETRIEVAL_K=20` dense + `20` sparse candidates
+- Fuse: `fused_score = Σ 1/(RRF_K=60 + rank)` per branch
+- Boost: verbatim `CODE-123` / `"quoted phrase"` / `ACRONYM` pinned first
+- Return top `DEFAULT_TOP_K=5`; lexical hits bypass `SIMILARITY_THRESHOLD=0.3`
+- Degrades to BM25-only when Ollama embeddings unreachable (tests/offline)
+
 ### 4. Document Processor
 
 **Supported Formats:**
-- PDF (PyPDF)
-- DOCX (python-docx)
+- PDF (pymupdf, flag-switchable to pypdf)
+- DOCX (python-docx, tables joined with `|`)
 - TXT/Markdown (plain text)
 
-**Chunking Strategy:**
-- Recursive character splitter
-- Chunk size: 1000 characters
-- Overlap: 200 characters
-- Preserves paragraph boundaries
+**Chunking Strategy (table-aware, exact-term safe):**
+- Recursive character splitter, separators `["\n\n", "\n|", "\n", ". ", "| ", " ", ""]`
+- Chunk size: 600 characters, overlap: 120 (was 1500/300 — too dilute)
+- `_clean_text` preserves `\n`, `| tables`, `[Page N]` (no `\s+ → space` collapse)
+- Per-chunk metadata: `page_no` (last `[Page N]` seen), `has_table` bool
+- Tables/lists never split mid-row when possible; overlap keeps boundary entities
 
 ### 5. Embedding Models
 
@@ -200,8 +224,9 @@ POST   /chat/stream   → Chat with RAG (stream)
 | Metric | Target | Current |
 |--------|--------|---------|
 | Document Ingestion | < 30s | ~10s/10pages |
-| Query Response | < 3s | ~2s |
+| Query Response | < 3s | ~2s (+~50ms BM25+RRF) |
 | Embedding Time | < 1s | ~0.5s |
+| Recall@5 (golden set) | > 0.85 | measured via `test_retrieval.py` |
 | Concurrent Users | 100+ | 10 (limited) |
 
 ## Monitoring & Observability

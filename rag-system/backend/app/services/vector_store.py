@@ -85,7 +85,8 @@ class VectorStore:
         self, 
         doc_id: str, 
         filename: str, 
-        chunks: List[Any]
+        chunks: List[Any],
+        upload_date: Optional[str] = None,
     ) -> None:
         """
         Add document chunks to the vector store.
@@ -94,10 +95,14 @@ class VectorStore:
             doc_id: Unique document ID
             filename: Original filename
             chunks: List of DocumentChunk objects
+            upload_date: ISO timestamp (stored in metadata for listing)
         """
         if not chunks:
             return
         
+        from datetime import datetime
+        upload_date = upload_date or datetime.now().isoformat()
+
         # Prepare data for ChromaDB
         ids = []
         documents = []
@@ -112,7 +117,9 @@ class VectorStore:
             metadata = {
                 **chunk.metadata,
                 "doc_id": doc_id,
-                "filename": filename
+                "filename": filename,
+                "upload_date": upload_date,
+                "status": "processed",
             }
             metadatas.append(metadata)
         
@@ -181,7 +188,6 @@ class VectorStore:
     
     def list_documents(self) -> List[Dict[str, Any]]:
         """List all unique documents in the store."""
-        # Get all metadata
         results = self.collection.get(
             include=["metadatas"]
         )
@@ -206,6 +212,18 @@ class VectorStore:
                     documents[doc_id]["chunk_count"] += 1
         
         return list(documents.values())
+
+    def get_all_documents(self) -> Dict[str, Any]:
+        """Return all ids/documents/metadatas (for BM25 cold-start rebuild)."""
+        try:
+            res = self.collection.get(include=["documents", "metadatas"])
+            return {
+                "ids": res.get("ids", []),
+                "documents": res.get("documents", []),
+                "metadatas": res.get("metadatas", []),
+            }
+        except Exception:
+            return {"ids": [], "documents": [], "metadatas": []}
     
     def get_document_count(self) -> int:
         """Get total number of unique documents."""

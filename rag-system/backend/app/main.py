@@ -43,7 +43,15 @@ doc_processor = DocumentProcessor(
     pdf_extractor=getattr(settings, "PDF_EXTRACTOR", "pymupdf"),
 )
 vector_store = VectorStore()
-rag_engine = RAGEngine(vector_store)
+try:
+    from .services.hybrid_store import HybridStore
+    hybrid_store = HybridStore()
+    if not hybrid_store.ids:
+        hybrid_store.rebuild_from_vectors(vector_store)
+except Exception as e:
+    log.error(f"HybridStore disabled: {e}")
+    hybrid_store = None
+rag_engine = RAGEngine(vector_store, hybrid_store=hybrid_store)
 
 log.info(
     f"DocumentProcessor: pdf_extractor={doc_processor.pdf_extractor} "
@@ -240,6 +248,11 @@ async def delete_document(doc_id: str):
     """Delete a document and its embeddings."""
     try:
         vector_store.delete_document(doc_id)
+        try:
+            if hybrid_store is not None:
+                hybrid_store.delete_document(doc_id)
+        except Exception as e:
+            log.error(f"BM25 delete failed for {doc_id}: {e}")
         processing_tasks.pop(doc_id, None)
         # Remove uploaded files matching {doc_id}_* pattern
         for f in UPLOAD_DIR.glob(f"{doc_id}_*"):
@@ -345,6 +358,12 @@ def process_document_task(doc_id: str, file_path: str, original_filename: str):
             filename=original_filename,
             chunks=chunks
         )
+        # Mirror into BM25 sparse index (hybrid retrieval)
+        try:
+            if hybrid_store is not None:
+                hybrid_store.add_document(doc_id=doc_id, chunks=chunks)
+        except Exception as e:
+            log.error(f"BM25 mirror failed for {doc_id}: {e}")
 
         log.info(f"Document {doc_id} processed successfully with {len(chunks)} chunks")
         # Mark complete; keep briefly so polling UI sees 100% before it

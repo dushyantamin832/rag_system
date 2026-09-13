@@ -26,9 +26,21 @@ class ChatMessage:
 class RAGEngine:
     """Retrieval-Augmented Generation engine for chat."""
     
-    def __init__(self, vector_store: VectorStore):
+    def __init__(self, vector_store: VectorStore, hybrid_store=None):
         self.vector_store = vector_store
         self.sessions: Dict[str, List[ChatMessage]] = {}
+        # Hybrid BM25+RRF re-ranker (free/local). Lazy-init so unit tests
+        # without Chroma persistence still work; rebuild best-effort.
+        if hybrid_store is None:
+            try:
+                from .hybrid_store import HybridStore
+                hybrid_store = HybridStore()
+                if not hybrid_store.ids:
+                    hybrid_store.rebuild_from_vectors(vector_store)
+            except Exception as e:
+                log.error(f"HybridStore init failed, dense-only fallback: {e}")
+                hybrid_store = None
+        self.hybrid_store = hybrid_store
         self._init_llm()
     
     def _init_llm(self):
@@ -91,8 +103,15 @@ class RAGEngine:
         """Check if RAG engine is healthy."""
         if self.llm:
             model = getattr(self, "llm_model", "?")
-            return f"healthy (provider: {self.llm_provider}, model: {model})"
-        return "unhealthy: no LLM available"
+            base = f"healthy (provider: {self.llm_provider}, model: {model})"
+        else:
+            base = "unhealthy: no LLM available"
+        if self.hybrid_store is not None:
+            try:
+                return f"{base} | hybrid: {self.hybrid_store.health_check()}"
+            except Exception:
+                pass
+        return base + " | hybrid: disabled"
 
     # Exact refusal for strictly docs-only mode. Returned WITHOUT an LLM
     # call so misses are instant and never leak general knowledge.
@@ -156,6 +175,52 @@ Never mention context, chunks, embeddings, or sources."""
         if not search_results:
             return 0.0
         return max(float(r.get("score", 0) or 0) for r in search_results)
+
+    def _has_lexical_hit(
+        self, query: str, search_results: List[Dict[str, Any]]
+    ) -> bool:
+        """True when a content-bearing query term matches verbatim.
+
+        Re-rank escape hatch: dense cosine may score a code/ID/table-cell
+        below threshold while BM25/RRF ranks it top. Requires either the
+        exact-term boost (codes/quotes/acronyms) or a verbatim occurrence
+        of a non-stopword query token (len>=3) in a top result — so
+        "What is AI?" no longer grounds on docs merely containing "is".
+        """
+        from .query_prep import content_tokens
+
+        if not search_results:
+            return False
+        for r in search_results:
+            if r.get("exact_match"):
+                return True
+        terms = [t for t in content_tokens(query) if len(t) >= 3]
+        if not terms:
+            return False
+        for r in search_results[:2]:
+            text = (r.get("content") or "").lower()
+            if any(t in text for t in terms):
+                return True
+        return False
+
+    def _retrieve(
+        self, query: str, top_k: int
+    ) -> List[Dict[str, Any]]:
+        """Hybrid retrieve: RRF-fused dense+BM25, dense-only fallback."""
+        from ..config import settings as _settings
+
+        if self.hybrid_store is not None:
+            try:
+                return self.hybrid_store.hybrid_search(
+                    query,
+                    self.vector_store,
+                    top_k=top_k,
+                    k_dense=_settings.RETRIEVAL_K,
+                    k_sparse=_settings.RETRIEVAL_K,
+                )
+            except Exception as e:
+                log.error(f"hybrid_search failed, dense fallback: {e}")
+        return self.vector_store.search(query, top_k=top_k)
     
     def _format_context(self, search_results: List[Dict[str, Any]]) -> str:
         """Format search results into context string (capped at MAX_CONTEXT_LENGTH)."""
@@ -282,17 +347,20 @@ Never mention context, chunks, embeddings, or sources."""
 
                 return {"answer": answer, "sources": []}
 
-            # Retrieve relevant documents
+            # Retrieve relevant documents (hybrid dense+BM25 → RRF re-rank)
             t0 = time.time()
-            search_results = self.vector_store.search(query, top_k=top_k)
+            search_results = self._retrieve(query, top_k=top_k)
             top_score = self._top_score(search_results)
+            lexical = self._has_lexical_hit(query, search_results)
             log.info(
                 f"chat retrieval top_k={top_k} hits={len(search_results)} "
-                f"top_score={top_score:.3f} retrieval_time={time.time()-t0:.2f}s"
+                f"top_score={top_score:.3f} lexical={lexical} "
+                f"retrieval_time={time.time()-t0:.2f}s"
             )
 
             # Route 2: weak/no match — strict docs-only refusal, NO LLM call.
-            if top_score < settings.SIMILARITY_THRESHOLD:
+            # Lexical/BM25 hits bypass the dense threshold (exact-term fix).
+            if top_score < settings.SIMILARITY_THRESHOLD and not lexical:
                 return self._refusal(query, session_id)
 
             # Route 3: grounded — context-backed answer with sources.
@@ -363,16 +431,17 @@ Never mention context, chunks, embeddings, or sources."""
             yield json.dumps({"type": "done"})
             return
 
-        # Retrieve relevant documents
-        search_results = self.vector_store.search(query, top_k=top_k)
+        # Retrieve relevant documents (hybrid dense+BM25 → RRF re-rank)
+        search_results = self._retrieve(query, top_k=top_k)
         top_score = self._top_score(search_results)
+        lexical = self._has_lexical_hit(query, search_results)
         log.info(
             f"chat_stream retrieval top_k={top_k} hits={len(search_results)} "
-            f"top_score={top_score:.3f}"
+            f"top_score={top_score:.3f} lexical={lexical}"
         )
 
         # Route 2: weak/no match — strict docs-only refusal, NO LLM call.
-        if top_score < settings.SIMILARITY_THRESHOLD:
+        if top_score < settings.SIMILARITY_THRESHOLD and not lexical:
             result = self._refusal(query, session_id)
             yield json.dumps({"type": "sources", "sources": []})
             yield json.dumps({"type": "content", "content": result["answer"]})

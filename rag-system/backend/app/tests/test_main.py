@@ -45,8 +45,24 @@ def test_get_stats():
     assert "chunks" in data
 
 
-def test_chat_without_documents():
-    """Test chat endpoint with no documents (strictly docs-only refusal, no LLM call)."""
+def test_chat_without_documents(monkeypatch):
+    """Test chat endpoint with no documents (strictly docs-only refusal, no LLM call).
+
+    Hermetic: stubs retrieval to empty + chunk count to 0 so persisted
+    volumes (which may hold docs) can't leak into the assertion.
+    """
+    from ..main import rag_engine
+
+    async def _empty_retrieve(query: str, top_k: int = 3):
+        return []
+    # NOTE: RAGEngine._retrieve is sync; keep stub sync (no async def).
+    def _empty_retrieve_sync(query: str, top_k: int = 3):
+        return []
+
+    monkeypatch.setattr(rag_engine, "_retrieve", _empty_retrieve_sync)
+    monkeypatch.setattr(
+        rag_engine.vector_store, "get_chunk_count", lambda: 0
+    )
     response = client.post(
         "/chat",
         json={"query": "What is AI?", "top_k": 3}
