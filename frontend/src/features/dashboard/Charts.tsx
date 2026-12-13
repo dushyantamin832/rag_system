@@ -27,8 +27,8 @@ export default function Charts({ series, events }: { series: Bucket[]; events: G
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-lg border bg-card p-5" aria-label="Accuracy over time">
-        <SectionTitle title="Accuracy % over time" helper="Each point is one hour: average trust score and how busy the system was." tip="Use this to spot bad hours. A dip usually means new documents that need better wording, or more blocked questions." />
+      <section className="rounded-lg border bg-card p-5" aria-label="Groundedness over time">
+        <SectionTitle title="Grounded % over time" helper="Each point is one hour: average groundedness and how busy the system was." tip="Use this to spot bad hours. A dip usually means new documents that need better wording, or more blocked questions." />
         <div className="h-64">
           <ResponsiveContainer>
             <LineChart data={series}>
@@ -38,7 +38,7 @@ export default function Charts({ series, events }: { series: Bucket[]; events: G
               <YAxis yAxisId="count" orientation="right" allowDecimals={false} tick={axis} />
               <ReTooltip contentStyle={tooltip} />
               <Legend />
-              <Line yAxisId="pct" type="linear" isAnimationActive={false} dataKey="avg_accuracy" name="Avg accuracy %" stroke="hsl(var(--foreground))" strokeWidth={2} />
+              <Line yAxisId="pct" type="linear" isAnimationActive={false} dataKey="avg_accuracy" name="Avg grounded %" stroke="hsl(var(--foreground))" strokeWidth={2} />
               <Line yAxisId="count" type="linear" isAnimationActive={false} dataKey="requests" name="Requests" stroke="var(--chart-2)" strokeDasharray="5 5" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>

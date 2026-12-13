@@ -75,7 +75,7 @@ export default function DashboardPage() {
         <section className="max-w-[75ch]" aria-label="How to read this page">
           <h2 className="mb-2 text-xl font-bold">How to read this page</h2>
           <ul className="list-disc space-y-1 pl-5">
-            <li><strong>Accuracy %</strong> is how much you can trust an answer. 100% means every part of the reply comes straight from your documents.</li>
+            <li><strong>Grounded %</strong> is how closely an answer matches the passages retrieved from your documents. A high score is not proof the answer is correct, so check the source.</li>
             <li><strong>Blocked</strong> questions were stopped by safety checks (personal info, trick instructions, off-topic). The reason is always shown.</li>
             <li><strong>Votes</strong> tell us if an answer was good. Poor answers become test cases so future updates don’t repeat the mistake. You can undo your vote.</li>
           </ul>

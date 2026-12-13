@@ -10,7 +10,7 @@ const field = 'min-w-0 rounded-md border bg-background px-3 py-2 text-sm font-no
 const COLUMNS: [string, string?][] = [
   ['Time'],
   ['Query'],
-  ['Accuracy', 'Trust score for this reply: 100% means every part comes from your documents.'],
+  ['Grounded', 'How closely this reply matches the retrieved passages.'],
   ['Faith / Rel / Prec', 'The three ingredients: sticks to documents / answers the question / used the best sections.'],
   ['Judge', 'Second AI opinion that arrives seconds later and can sharpen the first score.'],
   ['Safety', 'Allowed went through; anything else was stopped, with the reason shown.'],
@@ -46,7 +46,7 @@ export default function RequestTable({ rows, onVote }: { rows: ReqRow[]; onVote:
 
   return (
     <section className="rounded-lg border bg-card p-5" aria-label="Request log">
-      <SectionTitle title="Requests: accuracy per response" helper="Every question and reply, newest first. Use the filters to narrow down, and vote to mark good or bad answers." tip="Accuracy is the trust score per reply. Faith / Rel / Prec are its three ingredients. Judge is the second AI opinion, which arrives a few seconds later." />
+      <SectionTitle title="Requests: groundedness per response" helper="Every question and reply, newest first. Use the filters to narrow down, and vote to mark good or bad answers." tip="Grounded is the score per reply. Faith / Rel / Prec are its three ingredients. Judge is the second AI opinion, which arrives a few seconds later." />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold">
@@ -71,7 +71,7 @@ export default function RequestTable({ rows, onVote }: { rows: ReqRow[]; onVote:
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-bold">
-          Min accuracy {minAcc}%
+          Min grounded {minAcc}%
           <input type="range" min={0} max={100} step={5} value={minAcc} onChange={(e) => setMinAcc(Number(e.target.value))} className="w-32 accent-foreground" />
         </label>
         <label className="flex flex-col gap-1 text-sm font-bold">

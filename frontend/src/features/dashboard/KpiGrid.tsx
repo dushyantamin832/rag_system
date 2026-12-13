@@ -3,7 +3,7 @@ import { pct, type Overview } from './types'
 
 export default function KpiGrid({ overview, eventCount }: { overview: Overview | null; eventCount: number }) {
   const kpis = [
-    ['Avg accuracy', pct(overview?.avg_accuracy_pct), `${overview?.total_requests ?? 0} requests`, 'Overall trust score across all answers. Combines whether replies stick to your documents, answer the question, and use the best-matching sections.'],
+    ['Avg groundedness', pct(overview?.avg_accuracy_pct), `${overview?.total_requests ?? 0} requests`, 'Overall groundedness score across all answers. Combines whether replies stick to your documents, answer the question, and use the best-matching sections.'],
     ['Faithfulness', pct(overview?.avg_faithfulness_pct), 'sticks to your documents', 'Does the answer stick to what your documents actually say? Higher means fewer made-up details.'],
     ['Relevancy', pct(overview?.avg_relevancy_pct), 'answers the question', 'Does the reply actually answer what was asked, instead of going off on a tangent?'],
     ['Precision', pct(overview?.avg_precision_pct), 'best sections were used', 'Were the most relevant document sections ranked at the top and used in the answer?'],
@@ -13,7 +13,7 @@ export default function KpiGrid({ overview, eventCount }: { overview: Overview |
     ['Guardrail events', String(eventCount), 'latest 50', 'Every blocked question, with its reason. Personal details are masked here.'],
   ]
   return (
-    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4" aria-label="Accuracy KPIs">
+    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4" aria-label="Quality KPIs">
       {kpis.map(([label, value, sub, tip]) => (
         <div key={label} className="bg-card p-4">
           <p className="text-sm font-bold">

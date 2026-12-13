@@ -1,6 +1,6 @@
 # VYAS — User Guide
 
-**VYAS (A Knowledge Navigator)** lets you ask questions in plain language and get answers drawn from your organization's documents. Every answer shows its sources and a trust score, and everything is tracked on a dashboard.
+**VYAS (A Knowledge Navigator)** lets you ask questions in plain language and get answers drawn from your organization's documents. Every answer shows its sources and a groundedness score, and everything is tracked on a dashboard.
 
 > New to the system? Read [Getting started](#getting-started) and [Reading an answer](#reading-an-answer). The rest is reference.
 
@@ -62,7 +62,7 @@ A reply has up to three parts:
 
 1. **The answer text**, written only from retrieved document sections.
 2. **Passage labels** under the answer, one per excerpt used, each in its own highlighter colour. The matching excerpts appear beside the answer (on a phone, tap a label), each with its file name and relevance. Excerpts belong to the whole answer, not to individual sentences.
-3. **XX% grounded** — the trust score for this reply:
+3. **XX% grounded** — how closely this reply matches your documents:
    - **100%** means every part of the reply comes straight from your documents.
    - Lower scores mean parts of the reply couldn't be traced to the retrieved sections — treat those parts with caution.
    - The score appears instantly and may sharpen a few seconds later when a second AI opinion lands (the dashboard shows both).
@@ -87,10 +87,10 @@ Every decline is logged on the dashboard with its reason — nothing is silently
 Open it via the **Dashboard** tab in the header, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
 
 - **"How to read this page" strip** — the 30-second plain-language summary. Start here.
-- **KPI cards** — average accuracy, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
-- **Accuracy % over time** — hourly trust trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
+- **KPI cards** — average groundedness, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
+- **Grounded % over time** — hourly groundedness trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
 - **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
-- **Requests table** — every question and reply, newest first, with per-reply accuracy and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum accuracy, vote) to narrow down; **Reset filters** clears them.
+- **Requests table** — every question and reply, newest first, with the per-reply grounded score and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum grounded score, vote) to narrow down; **Reset filters** clears them.
 - **Reset dashboard** (top of the page) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
 
 ## Voting on answers
@@ -130,7 +130,7 @@ The sun/moon button in the header switches light and dark. Your choice is rememb
 
 **Can I use VYAS in another language?** Uploads in other languages are stored and searched, but answer quality is best in English.
 
-**Who do I contact when something looks wrong?** Note the question, the answer's trust score, and the time — all three appear on the dashboard — and pass them to your system administrator.
+**Who do I contact when something looks wrong?** Note the question, the answer's grounded score, and the time — all three appear on the dashboard — and pass them to your system administrator.
 
 ---
 

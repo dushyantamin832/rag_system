@@ -1,6 +1,6 @@
 # 🤖 VYAS — A Knowledge Navigator
 
-**VYAS** is a production-grade **Retrieval-Augmented Generation (RAG)** system: employees upload company documents (PDF/DOCX/TXT/MD) and chat with them through an AI interface with source citations, per-answer trust scores, and a live accuracy/security dashboard.
+**VYAS** is a production-grade **Retrieval-Augmented Generation (RAG)** system: employees upload company documents (PDF/DOCX/TXT/MD) and chat with them through an AI interface with source citations, per-answer groundedness scores, and a live quality/security dashboard.
 
 ![RAG System Architecture](https://img.shields.io/badge/Architecture-RAG-blue)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-green)
@@ -14,7 +14,7 @@
 - **🔍 Hybrid search** — dense vectors + BM25 fused with RRF re-rank; exact codes/IDs pin to top
 - **💬 Docs-only chat** — grounded answers with filename cites; misses refuse instead of hallucinating; SSE streaming
 - **🛡️ Guardrails** — prompt-injection, PII, toxicity, off-topic gates; ingestion scan with quarantine; all local, no paid APIs
-- **📊 Accuracy dashboard** (`/dashboard`) — per-answer scores, KPI graphs, request log, guardrail feed, votes
+- **📊 Quality dashboard** (`/dashboard`) — per-answer scores, KPI graphs, request log, guardrail feed, votes
 - **🐳 Dockerized** — backend :8000, frontend :3000, Ollama for local models
 
 ## 🚀 Quick Start
@@ -43,7 +43,7 @@ docker compose up -d --build
 | Dashboard | http://localhost:3000/dashboard |
 | API docs | http://localhost:8000/docs |
 
-Upload `sample-documents/company-handbook.md`, ask *"What are the company benefits?"*, then check your accuracy score on the dashboard.
+Upload `sample-documents/company-handbook.md`, ask *"What are the company benefits?"*, then check your groundedness score on the dashboard.
 
 ## 📁 Layout
 

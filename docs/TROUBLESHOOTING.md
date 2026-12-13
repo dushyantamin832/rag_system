@@ -98,7 +98,7 @@ docker compose logs backend | grep -E "retrieval_time|llm_time" | tail -5
 ## 7. Dashboard empty / Judge stuck on "pending…"
 
 - Empty tables with a working chat: `volumes/logs/metrics.jsonl` may have been reset — expected after **Reset dashboard**.
-- `pending…` forever: the async judge needs the local LLM. Ollama down → proxy scores only (accuracy chip still shows; judge columns stay pending). Fix Ollama (see §2).
+- `pending…` forever: the async judge needs the local LLM. Ollama down → proxy scores only (grounded score still shows; judge columns stay pending). Fix Ollama (see §2).
 - `Dashboard API unreachable` banner: backend down — see §2.
 
 ## 8. Votes don't change answers
