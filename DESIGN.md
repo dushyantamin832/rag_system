@@ -1,6 +1,6 @@
 # DESIGN.md
 
-VYAS "Highlighter" system. The quoted passage is as prominent as the answer. Tokens live in `frontend/src/styles/index.css`.
+VYAS "Highlighter" system. Chat is one quiet column; checking an answer against its passages happens on the dashboard. Tokens live in `frontend/src/styles/index.css`.
 
 ## Colour
 | Role | Light | Dark |
@@ -19,8 +19,8 @@ Atkinson Hyperlegible 400/700 for everything; Source Code Pro only for code. Bot
 
 ## Layout
 - Header with a 3px ink rule: wordmark, Chat/Dashboard tabs, Documents, theme.
-- Chat: conversation 5/12 with the composer pinned, passage reader 7/12. Below `lg` the reader is a bottom sheet.
-- Dashboard: how to read, KPI grid, two charts, request table.
+- Chat: one centred column (max `3xl`) with the composer pinned.
+- Dashboard: how to read, KPI grid, two charts, request table. View opens a scrolling dialog: answer, then passages, with fixed title and Yes/No vote.
 
 ## Components
 shadcn/ui primitives. Flat: 1px borders (2px on passage cards), no shadows, gradients or decorative motion. Icons are lucide.

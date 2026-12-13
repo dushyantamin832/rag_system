@@ -59,3 +59,30 @@ def test_stream_reports_llm_failure_and_hides_contexts(monkeypatch):
     res = client.post("/chat/stream", json={"query": "What is the refund policy?"})
     assert '"type": "error"' in res.text and res.text.endswith("data: [DONE]\n\n")
     assert "secret full chunk" not in res.text
+
+
+def test_passages_saved_per_request_and_fetched_one_at_a_time(tmp_path, monkeypatch):
+    from ..api.routes import chat, metrics as metrics_routes
+
+    path = str(tmp_path / "m.jsonl")
+    store = MetricsStore(path=path)
+    monkeypatch.setattr(chat, "metrics", store)
+    monkeypatch.setattr(metrics_routes, "metrics", store)
+    passage = {"filename": "a.md", "chunk_index": 0, "score": 0.9, "content_preview": "Refunds: 30 days."}
+
+    async def _chat(**_):
+        return {"answer": "30 days, ref 1654692248633", "sources": [passage], "contexts": ["Refunds: 30 days."]}
+
+    async def _no_judge(*_):
+        return None
+
+    monkeypatch.setattr(chat.rag_engine, "chat", _chat)
+    monkeypatch.setattr(chat, "judge_answer", _no_judge)
+    rid = client.post("/chat", json={"query": "What is the refund window?"}).json()["request_id"]
+
+    assert "sources" not in client.get("/metrics/requests").json()[0]
+    full = client.get(f"/metrics/requests/{rid}").json()
+    assert full["sources"] == [passage]
+    assert full["answer"] == "30 days, ref 1654692248633"  # exact, not redacted
+    assert MetricsStore(path=path).get(rid)["sources"] == [passage]
+    assert client.get("/metrics/requests/nope").status_code == 404

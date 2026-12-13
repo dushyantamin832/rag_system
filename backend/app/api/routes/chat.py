@@ -63,7 +63,8 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         entry = metrics.record({
             "session_id": session_id,
             "query": redact_pii(request.query)[:500],
-            "answer": redact_pii(result["answer"])[:1000],
+            "answer": result["answer"][:4000],  # exact text, for admin review
+            "sources": result["sources"],
             "sources_count": len(result["sources"]),
             "doc_ids": sorted({s.get("filename", "?") for s in result["sources"]}),
             "guardrail_action": "allow",
@@ -179,7 +180,8 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
         entry = metrics.record({
             "session_id": session_id,
             "query": redact_pii(request.query)[:500],
-            "answer": redact_pii(answer)[:1000],
+            "answer": answer[:4000],  # exact text, for admin review
+            "sources": sources,
             "sources_count": len(sources),
             "guardrail_action": "allow",
             "faithfulness_pct": scores["faithfulness_pct"],

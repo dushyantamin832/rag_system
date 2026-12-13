@@ -6,6 +6,8 @@ import { readSse } from '../lib/sse'
 export function useChat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  // Held here, not in the chat page, so unsent text survives a visit to the dashboard.
+  const [draft, setDraft] = useState('')
   const [sessionId] = useState(() => `session_${Date.now()}`)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -31,7 +33,6 @@ export function useChat() {
       const data = await res.json()
       patch(id, {
         content: data.answer,
-        sources: data.sources,
         streaming: false,
         accuracy_pct: data.accuracy_pct,
         request_id: data.request_id,
@@ -47,8 +48,7 @@ export function useChat() {
       let gotAny = false
       for await (const msg of readSse(res.body)) {
         if (msg.type === 'sources') {
-          gotAny = true
-          patch(id, { sources: msg.sources })
+          gotAny = true // passages are reviewed on the dashboard, not here
         } else if (msg.type === 'content') {
           gotAny = true
           patch(id, (m) => ({ content: m.content + (msg.content ?? '') }))
@@ -91,7 +91,7 @@ export function useChat() {
     else toast.error('Could not save your vote. Try again.')
   }
 
-  return { messages, isLoading, send, stop: () => abortRef.current?.abort(), vote }
+  return { messages, isLoading, draft, setDraft, send, stop: () => abortRef.current?.abort(), vote }
 }
 
 export type ChatState = ReturnType<typeof useChat>

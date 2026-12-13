@@ -70,7 +70,14 @@ class MetricsStore:
     def requests(self, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         # The ring is in append (= time) order, so newest-first is just reversed.
         items = [e for e in reversed(list(self.ring)) if e.get("kind") == "request"]
-        return items[offset:offset + limit]
+        # Passage text is left out: the dashboard polls this list; see get().
+        return [{k: v for k, v in e.items() if k != "sources"}
+                for e in items[offset:offset + limit]]
+
+    def get(self, request_id: str) -> Optional[Dict[str, Any]]:
+        """One full record, including the passages behind its answer."""
+        return next((e for e in list(self.ring)
+                     if e.get("id") == request_id and e.get("kind") == "request"), None)
 
     def _requests_all(self) -> List[Dict[str, Any]]:
         return [e for e in self.ring if e.get("kind") == "request"]

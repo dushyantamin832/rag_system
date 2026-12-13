@@ -11,7 +11,6 @@ export interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
-  sources?: Source[]
   streaming?: boolean
   failed?: boolean
   accuracy_pct?: number | null

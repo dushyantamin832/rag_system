@@ -123,7 +123,7 @@
 }
 
 @layer components {
-  /* Highlighter inks: one per source, shared by its label and its excerpt. */
+  /* Highlighter inks: one per source, one per excerpt. */
   .ink-0 { --ink: #ffe45c; }
   .ink-1 { --ink: #b6f0c8; }
   .ink-2 { --ink: #ffc4d6; }
@@ -136,15 +136,6 @@
     padding: 0.1em 0.15em;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-  }
-  .chip {
-    @apply rounded px-3 py-1 text-sm font-bold hover:underline;
-    background: var(--ink);
-    color: #1d1d1b;
-    underline-offset: 3px;
-  }
-  .chip[aria-pressed="true"] {
-    @apply underline ring-2 ring-foreground;
   }
 }
 

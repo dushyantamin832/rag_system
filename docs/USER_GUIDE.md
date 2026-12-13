@@ -1,6 +1,6 @@
 # VYAS — User Guide
 
-**VYAS (A Knowledge Navigator)** lets you ask questions in plain language and get answers drawn from your organization's documents. Every answer shows its sources and a groundedness score, and everything is tracked on a dashboard.
+**VYAS (A Knowledge Navigator)** lets you ask questions in plain language and get answers drawn from your organization's documents. Every answer shows a groundedness score, and everything is tracked on a dashboard.
 
 > New to the system? Read [Getting started](#getting-started) and [Reading an answer](#reading-an-answer). The rest is reference.
 
@@ -58,14 +58,14 @@ Follow-up questions ("what is it?", "and the expiry?") work: VYAS remembers the 
 
 ## Reading an answer
 
-A reply has up to three parts:
+A reply has two parts:
 
 1. **The answer text**, written only from retrieved document sections.
-2. **Passage labels** under the answer, one per excerpt used, each in its own highlighter colour. The matching excerpts appear beside the answer (on a phone, tap a label), each with its file name and relevance. Excerpts belong to the whole answer, not to individual sentences.
-3. **XX% grounded** — how closely this reply matches your documents:
-   - **100%** means every part of the reply comes straight from your documents.
-   - Lower scores mean parts of the reply couldn't be traced to the retrieved sections — treat those parts with caution.
-   - The score appears instantly and may sharpen a few seconds later when a second AI opinion lands (the dashboard shows both).
+2. **XX% grounded** and the thumbs — how closely the reply matches your documents:
+   - **100%** means every part of the reply was found in the retrieved sections.
+   - Lower scores mean parts of the reply couldn't be traced there — treat those with caution.
+
+The passages behind an answer are not shown in chat. An admin reviews them on the dashboard.
 
 ## When VYAS declines to answer
 
@@ -90,6 +90,7 @@ Open it via the **Dashboard** tab in the header, or directly at **http://localho
 - **KPI cards** — average groundedness, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
 - **Grounded % over time** — hourly groundedness trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
 - **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
+- **View** on a request — opens the full answer and the passages it was built from, so you can check whether it is supported, then mark **Yes** or **No**. Requests made before passages were saved, refusals and blocked questions show none.
 - **Requests table** — every question and reply, newest first, with the per-reply grounded score and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum grounded score, vote) to narrow down; **Reset filters** clears them.
 - **Reset dashboard** (top of the page) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
 
@@ -109,9 +110,9 @@ The sun/moon button in the header switches light and dark. Your choice is rememb
 
 ## Your data and privacy
 
-- Documents stay on your machine/server: uploads in `volumes/documents/`, search index in `volumes/chroma_db/`, quality log in `volumes/logs/metrics.jsonl`.
+- Documents stay on your machine/server: uploads in `volumes/documents/`, search index in `volumes/chroma_db/`, quality log in `volumes/logs/metrics.jsonl`. The log keeps each answer and its passages word for word, even after a document is deleted; **Reset dashboard** clears it.
 - No paid cloud AI is used by default: search and answers run on local models via Ollama (`nomic-embed-text` + `phi4-mini`).
-- Personal details in questions are masked (`[REDACTED]`) before anything is logged.
+- Personal details in questions are masked (`[REDACTED]`) before logging; answers and passages are not.
 - There is no login — anyone who can reach the URLs can read everything. Don't expose it to untrusted networks without adding authentication first.
 
 ## FAQ

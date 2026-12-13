@@ -90,9 +90,9 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 
 **Key Components:**
 - `app/App.tsx`: header, routes, shared chat and document state
-- `features/chat`: conversation plus the passage reader (excerpts highlighted per source)
+- `features/chat`: the conversation (no passages)
 - `features/documents`: upload, progress, delete
-- `features/dashboard`: KPIs, recharts graphs, filterable request table, vote + reset (lazy chunk)
+- `features/dashboard`: KPIs, graphs, request table, per-request dialog with passages (`GET /metrics/requests/{id}`), vote + reset (lazy chunk)
 - `hooks/useChat`: SSE streaming with blocking fallback; `hooks/useDocuments`: ingestion polling
 - Router: `react-router-dom` `BrowserRouter`; nginx SPA fallback serves `index.html` for all routes with `no-store` entry-point caching
 

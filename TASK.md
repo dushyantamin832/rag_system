@@ -8,3 +8,4 @@ VYAS revamp. Tick a box when the work is verified. Bugs are tracked in [BUG.md](
 - [x] **Phase 3: Performance and bugs**: threadpool for blocking calls, cached listings, fix B-01…B-07, B-10…B-15, B-17
 - [x] **Phase 4: UI revamp**: pick a direction from mockups, feature folders, fix B-08, B-09
 - [x] **Phase 5: Docs**: README, `docs/`, `AGENTS.md`, `DESIGN.md`
+- [x] **Phase 6: Admin review**: passages moved from chat to a per-request dashboard popup; draft kept across tabs

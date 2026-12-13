@@ -20,6 +20,15 @@ async def metrics_requests(limit: int = 50, offset: int = 0):
     return metrics.requests(limit=min(limit, 200), offset=offset)
 
 
+@router.get("/metrics/requests/{request_id}", tags=["Metrics"])
+async def metrics_request(request_id: str):
+    """One request with its full answer and retrieved passages."""
+    record = metrics.get(request_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="request_id not found")
+    return record
+
+
 @router.get("/metrics/timeseries", tags=["Metrics"])
 async def metrics_timeseries(bucket: str = "hour", limit: int = 48):
     """Accuracy/latency buckets for dashboard graphs."""

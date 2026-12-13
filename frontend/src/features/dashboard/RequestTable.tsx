@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { SectionTitle } from './Charts'
 import InfoTip from './InfoTip'
+import RequestDialog from './RequestDialog'
 import { pct, type ReqRow } from './types'
 
 const field = 'min-w-0 rounded-md border bg-background px-3 py-2 text-sm font-normal'
@@ -10,6 +11,7 @@ const field = 'min-w-0 rounded-md border bg-background px-3 py-2 text-sm font-no
 const COLUMNS: [string, string?][] = [
   ['Time'],
   ['Query'],
+  ['Passages', 'Open the full answer and the document passages it was built from.'],
   ['Grounded', 'How closely this reply matches the retrieved passages.'],
   ['Faith / Rel / Prec', 'The three ingredients: sticks to documents / answers the question / used the best sections.'],
   ['Judge', 'Second AI opinion that arrives seconds later and can sharpen the first score.'],
@@ -24,6 +26,7 @@ export default function RequestTable({ rows, onVote }: { rows: ReqRow[]; onVote:
   const [category, setCategory] = useState('all')
   const [minAcc, setMinAcc] = useState(0)
   const [feedback, setFeedback] = useState('all')
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const categories = [...new Set(rows.map((r) => r.guardrail_category).filter((c): c is string => !!c))]
   const q = search.trim().toLowerCase()
@@ -110,6 +113,11 @@ export default function RequestTable({ rows, onVote }: { rows: ReqRow[]; onVote:
               <tr key={r.id} className="border-b">
                 <td className="whitespace-nowrap p-2">{new Date(r.ts).toLocaleString()}</td>
                 <td className="max-w-[280px] truncate p-2" title={r.query}>{r.query}</td>
+                <td className="p-2">
+                  <Button variant="outline" size="sm" onClick={() => setOpenId(r.id)} aria-label={`View answer and passages for: ${r.query}`}>
+                    View
+                  </Button>
+                </td>
                 <td className="p-2 font-bold">{pct(r.accuracy_pct)}</td>
                 <td className="whitespace-nowrap p-2">
                   {pct(r.faithfulness_pct)} / {pct(r.relevancy_pct)} / {pct(r.precision_pct)}
@@ -154,6 +162,7 @@ export default function RequestTable({ rows, onVote }: { rows: ReqRow[]; onVote:
           </tbody>
         </table>
       </div>
+      <RequestDialog row={rows.find((r) => r.id === openId)} onClose={() => setOpenId(null)} onVote={onVote} />
     </section>
   )
 }
