@@ -1,0 +1,68 @@
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis } from 'recharts'
+import InfoTip from './InfoTip'
+import type { Bucket, GuardEvent } from './types'
+
+const axis = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' }
+const tooltip = { background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 6 }
+
+export function SectionTitle({ title, helper, tip }: { title: string; helper: string; tip: string }) {
+  return (
+    <div className="mb-4">
+      <h2 className="text-xl font-bold">
+        {title}
+        <InfoTip text={tip} />
+      </h2>
+      <p className="text-sm text-muted-foreground">{helper}</p>
+    </div>
+  )
+}
+
+export default function Charts({ series, events }: { series: Bucket[]; events: GuardEvent[] }) {
+  const counts: Record<string, number> = {}
+  events.forEach((e) => {
+    const c = e.category || 'unknown'
+    counts[c] = (counts[c] || 0) + 1
+  })
+  const blocks = Object.entries(counts).map(([name, count]) => ({ name, count }))
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section className="rounded-lg border bg-card p-5" aria-label="Accuracy over time">
+        <SectionTitle title="Accuracy % over time" helper="Each point is one hour: average trust score and how busy the system was." tip="Use this to spot bad hours. A dip usually means new documents that need better wording, or more blocked questions." />
+        <div className="h-64">
+          <ResponsiveContainer>
+            <LineChart data={series}>
+              <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+              <XAxis dataKey="ts" tick={axis} />
+              <YAxis yAxisId="pct" domain={[0, 100]} tick={axis} />
+              <YAxis yAxisId="count" orientation="right" allowDecimals={false} tick={axis} />
+              <ReTooltip contentStyle={tooltip} />
+              <Legend />
+              <Line yAxisId="pct" type="monotone" dataKey="avg_accuracy" name="Avg accuracy %" stroke="hsl(var(--foreground))" dot={false} strokeWidth={2} />
+              <Line yAxisId="count" type="monotone" dataKey="requests" name="Requests" stroke="var(--chart-2)" dot={false} strokeDasharray="5 5" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <section className="rounded-lg border bg-card p-5" aria-label="Blocks by category">
+        <SectionTitle title="Blocks by safety reason" helper="Why questions were stopped. A summary of the safety log." tip="Each bar is one safety reason. Personal-info blocks are normal; trick-instruction blocks deserve a look at who is asking." />
+        <div className="h-64">
+          {blocks.length === 0 ? (
+            <p className="text-muted-foreground">No questions have been blocked.</p>
+          ) : (
+          <ResponsiveContainer>
+            <BarChart data={blocks}>
+              <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+              <XAxis dataKey="name" tick={axis} />
+              <YAxis allowDecimals={false} tick={axis} />
+              <ReTooltip contentStyle={tooltip} cursor={{ fill: 'hsl(var(--muted))' }} />
+              <Bar dataKey="count" name="Blocked" fill="hsl(var(--foreground))" />
+            </BarChart>
+          </ResponsiveContainer>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}

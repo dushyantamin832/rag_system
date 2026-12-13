@@ -1,0 +1,154 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-700-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/atkinson-hyperlegible-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/source-code-pro-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/source-code-pro-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 60 33% 99%;
+    --foreground: 60 4% 11%;
+    --card: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --primary: 60 4% 11%;
+    --primary-foreground: 60 33% 99%;
+    --secondary: 60 15% 94%;
+    --muted: 60 15% 94%;
+    --accent: 60 15% 94%;
+    --border: 60 7% 84%;
+    --input: 60 5% 62%;
+    --ring: 60 4% 11%;
+    --reader: 60 19% 95%;
+    --good: 145 70% 25%;
+    --bad: 0 70% 40%;
+    --destructive: 0 70% 40%;
+    --card-foreground: 60 4% 11%;
+    --popover-foreground: 60 4% 11%;
+    --secondary-foreground: 60 4% 11%;
+    --accent-foreground: 60 4% 11%;
+    --muted-foreground: 60 4% 32%;
+    --destructive-foreground: 0 0% 100%;
+    --radius: 0.5rem;
+    --chart-2: #a16207;
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 60 4% 8%;
+    --foreground: 60 16% 91%;
+    --card: 60 4% 11%;
+    --popover: 60 4% 11%;
+    --primary: 60 16% 91%;
+    --primary-foreground: 60 4% 8%;
+    --secondary: 60 4% 17%;
+    --muted: 60 4% 17%;
+    --accent: 60 4% 17%;
+    --border: 60 4% 24%;
+    --input: 60 4% 42%;
+    --ring: 60 16% 91%;
+    --reader: 60 5% 6%;
+    --good: 145 55% 62%;
+    --bad: 0 85% 70%;
+    --destructive: 0 70% 45%;
+    --card-foreground: 60 16% 91%;
+    --popover-foreground: 60 16% 91%;
+    --secondary-foreground: 60 16% 91%;
+    --accent-foreground: 60 16% 91%;
+    --muted-foreground: 60 6% 68%;
+    --destructive-foreground: 0 0% 100%;
+    --chart-2: #facc15;
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-base leading-relaxed text-foreground;
+    caret-color: hsl(var(--foreground));
+    scrollbar-color: hsl(var(--input)) transparent;
+  }
+  h1, h2 {
+    @apply leading-tight;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: #ffe45c;
+    color: #1d1d1b;
+  }
+}
+
+@layer components {
+  /* Highlighter inks: one per source, shared by its label and its excerpt. */
+  .ink-0 { --ink: #ffe45c; }
+  .ink-1 { --ink: #b6f0c8; }
+  .ink-2 { --ink: #ffc4d6; }
+  .ink-3 { --ink: #bfe0ff; }
+  .ink-4 { --ink: #ffd3a3; }
+
+  mark[class*="ink-"] {
+    background: var(--ink);
+    color: #1d1d1b;
+    padding: 0.1em 0.15em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .chip {
+    @apply rounded px-3 py-1 text-sm font-bold hover:underline;
+    background: var(--ink);
+    color: #1d1d1b;
+    underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

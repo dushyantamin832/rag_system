@@ -6,9 +6,6 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 
 | ID | Area | Symptom | Root cause | Planned fix |
 |---|---|---|---|---|
-| B-08 | Docker | `VITE_API_URL` env has no effect | Vite reads it at build time only | Pass as build arg |
-| B-09 | Frontend build | Dev inspector stamps attributes on every DOM node | `kimi-plugin-inspect-react` in `vite.config.ts` | Remove plugin |
-| B-16 | Frontend | SSE `error` event is swallowed, bubble stays empty | Thrown inside the malformed-chunk `catch` | Handle in the Phase 4 stream hook |
 
 ## Deferred (design decisions, not scheduled)
 
@@ -48,3 +45,8 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | B-14 | Docker | Both containers always reported unhealthy | Health checks no longer need `curl` or IPv6 (2fadffa) |
 | B-15 | Chat stream | LLM failure mid-stream crashed the response | Sends an SSE `error` event (2fadffa) |
 | B-17 | Ingestion | BM25-only results showed `{doc_id}_` filenames | Stores original name (re-upload older documents to refresh) (2fadffa) |
+| B-08 | Docker | `VITE_API_URL` env had no effect | Passed as a build arg |
+| B-09 | Frontend build | Dev inspector in production bundle | Plugin removed |
+| B-16 | Frontend | SSE `error` event swallowed | Shown on the answer |
+| B-18 | Dashboard | Request count line clipped above 100 (shared % axis) | Own right-hand axis |
+| B-19 | Frontend | Delete removed a document with no confirmation | Confirm dialog |
