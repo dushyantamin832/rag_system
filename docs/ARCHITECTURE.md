@@ -88,10 +88,12 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Real-time message display
 - Source attribution visualization
 
-**Key Components (chat):**
-- `ChatView` (`App.tsx`): chat window, upload sidebar, per-message accuracy chips
-- `Dashboard` (`pages/Dashboard.tsx`, route `/dashboard`): KPIs, recharts graphs, filterable request table, guardrail feed, vote + reset controls
-- `useTheme` (`hooks/useTheme.ts`): localStorage-synced dark mode shared by both pages
+**Key Components:**
+- `app/App.tsx`: header, routes, shared chat and document state
+- `features/chat`: conversation plus the passage reader (excerpts highlighted per source)
+- `features/documents`: upload, progress, delete
+- `features/dashboard`: KPIs, recharts graphs, filterable request table, vote + reset (lazy chunk)
+- `hooks/useChat`: SSE streaming with blocking fallback; `hooks/useDocuments`: ingestion polling
 - Router: `react-router-dom` `BrowserRouter`; nginx SPA fallback serves `index.html` for all routes with `no-store` entry-point caching
 
 ### 2. Backend (FastAPI + Python)
@@ -103,7 +105,7 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Session management
 
 **Key Modules:**
-- `main.py`: API routes, guardrail gates, metrics endpoints, ingestion scan
+- `api/routes/*`: endpoints, guardrail gates, ingestion scan; `api/deps.py`: service singletons
 - `document_processor.py`: File parsing and table-aware chunking
 - `vector_store.py`: ChromaDB integration
 - `hybrid_store.py`: BM25 index + RRF fusion re-rank
@@ -230,7 +232,7 @@ POST   /metrics/reset       → Wipe dashboard metrics (docs untouched)
 
 1. **Guardrails enforced locally**: input gates, ingestion scan + quarantine, output PII redaction — no paid APIs, no data leaves the box by default
 2. **API Keys**: Stored in environment variables
-3. **CORS**: Wide open (`*`) — narrow before any untrusted exposure
+3. **CORS**: limited to `CORS_ORIGINS` (local frontend by default); there is still no authentication
 4. **File Upload**: Size limits and type validation
 5. **Data Persistence**: Volumes for data retention (`documents/`, `chroma_db/`, `logs/metrics.jsonl`)
 6. **No Authentication**: Chat, docs, and dashboard are all open — add auth for production use

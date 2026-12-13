@@ -27,10 +27,10 @@ That's it. No account, no setup, no API keys.
 
 ## Uploading documents
 
-1. In the right-hand sidebar, find the **Upload Document** card.
-2. Click the upload area and pick a file: **PDF, DOCX, TXT, or MD** (max **50MB**).
-3. Click **Upload**. A progress bar shows each stage: uploading → extracting text → embedding → ready.
-4. The document appears in the **Documents** list below with a **Ready** badge and its chunk count.
+1. Click **Documents** in the header (on first use the upload box is also shown on the chat page).
+2. Drop a file on the upload box or click it: **PDF, DOCX, TXT, or MD** (max **50MB**).
+3. Click **Upload document**. A progress bar shows each stage: uploading → extracting text → embedding → ready.
+4. The document appears in the list with **Ready** and its passage count.
 
 Tips for best results:
 
@@ -38,7 +38,7 @@ Tips for best results:
 - Scanned/image-only PDFs contain no readable text and will produce little or nothing searchable. If a document seems "invisible" to VYAS, this is the most common reason.
 - File names matter: answers cite file names, so `refunds_policy_2026.pdf` beats `final_FINAL_v3.pdf`.
 
-To remove a document, hover over it and click the trash icon. Its answers disappear from future replies.
+To remove a document, click the trash icon beside it and confirm. Its answers disappear from future replies.
 
 ## Asking questions
 
@@ -61,8 +61,8 @@ Follow-up questions ("what is it?", "and the expiry?") work: VYAS remembers the 
 A reply has up to three parts:
 
 1. **The answer text**, written only from retrieved document sections.
-2. **N sources** — click to expand and see which file each claim came from, with a relevance percentage. Click a source to read the exact excerpt.
-3. **XX% accurate chip** — the trust score for this reply:
+2. **Passage labels** under the answer, one per excerpt used, each in its own highlighter colour. The matching excerpts appear beside the answer (on a phone, tap a label), each with its file name and relevance. Excerpts belong to the whole answer, not to individual sentences.
+3. **XX% accurate** — the trust score for this reply:
    - **100%** means every part of the reply comes straight from your documents.
    - Lower scores mean parts of the reply couldn't be traced to the retrieved sections — treat those parts with caution.
    - The score appears instantly and may sharpen a few seconds later when a second AI opinion lands (the dashboard shows both).
@@ -84,26 +84,28 @@ Every decline is logged on the dashboard with its reason — nothing is silently
 
 ## The dashboard
 
-Open it via the **Dashboard** button in the chat header, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
+Open it via the **Dashboard** tab in the header, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
 
 - **"How to read this page" strip** — the 30-second plain-language summary. Start here.
 - **KPI cards** — average accuracy, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
 - **Accuracy % over time** — hourly trust trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
 - **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
 - **Requests table** — every question and reply, newest first, with per-reply accuracy and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum accuracy, vote) to narrow down; **Reset filters** clears them.
-- **Reset dashboard** (header) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
+- **Reset dashboard** (top of the page) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
 
 ## Voting on answers
 
-- **👍** — the answer was good.
-- **👎** — the answer was poor. Poor answers are collected as test cases so future updates can be checked against them.
-- **⌫** — appears after you vote; removes your vote completely.
+Use the thumbs under any answer, or in the dashboard's request table.
+
+- **Thumbs up**: the answer was good.
+- **Thumbs down**: the answer was poor. Poor answers are collected as test cases so future updates can be checked against them.
+- To remove a vote, press the same thumb again in chat, or **Undo** in the dashboard.
 
 Votes don't change live answers today — they are the quality record the team uses to keep the system honest.
 
 ## Dark mode
 
-The **Dark mode / Light mode** button is in the header on both pages. Your choice is remembered and shared across chat and dashboard.
+The sun/moon button in the header switches light and dark. Your choice is remembered and shared across chat and dashboard.
 
 ## Your data and privacy
 

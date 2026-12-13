@@ -40,10 +40,6 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
     if (nearBottom.current) scrollToBottom(messages.length < 3)
   }, [messages, scrollToBottom])
 
-  useEffect(() => {
-    if (focus >= 0) document.getElementById(`passage-${focus}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [picked, focus])
-
   const ask = () => {
     const query = input.trim()
     if (!query || isLoading) return
@@ -79,7 +75,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
               <MessageView
                 key={m.id}
                 message={m}
-                selected={m.id === shown?.id}
+                focus={m.id === shown?.id ? focus : -1}
                 onShowPassage={(i) => showPassage(m.id, i)}
                 onVote={(value) => vote(m, value)}
               />
@@ -103,7 +99,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask a question about your documents…"
+              placeholder="Ask your documents…"
               aria-label="Your question"
               className="min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-4 py-3 placeholder:text-muted-foreground"
             />
@@ -125,7 +121,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
           <>
             <h2 className="mb-1 text-xl font-bold">Check it against the source</h2>
             <p className="mb-4 text-muted-foreground">Excerpts used to answer “{question}”</p>
-            <PassageList sources={sources} focus={focus} idPrefix="passage" />
+            <PassageList sources={sources} focus={focus} picked={picked} />
           </>
         ) : docs.loaded && docs.documents.length === 0 ? (
           <div className="max-w-md">
@@ -147,12 +143,14 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
       </section>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto bg-reader p-5">
+        <SheetContent side="bottom" className="max-h-[80dvh] bg-reader p-5">
           <SheetHeader className="p-0">
             <SheetTitle>Check it against the source</SheetTitle>
             <SheetDescription>Excerpts used to answer “{question}”</SheetDescription>
           </SheetHeader>
-          <PassageList sources={sources} focus={focus} idPrefix="passage-mobile" />
+          <div className="min-h-0 overflow-y-auto">
+            <PassageList sources={sources} focus={focus} picked={picked} />
+          </div>
         </SheetContent>
       </Sheet>
     </main>

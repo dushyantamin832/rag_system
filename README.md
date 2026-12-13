@@ -8,8 +8,6 @@
 ![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-orange)
 ![Docker](https://img.shields.io/badge/Deployment-Docker-blue)
 
-> **Note:** the live system lives in `rag-system/` — all commands run from there. Root `app/` is an unused scaffold (not part of the system).
-
 ## ✨ Features
 
 - **📄 Document ingestion** — PDF/DOCX/TXT/MD with table-aware chunking (600/120)
@@ -29,8 +27,6 @@
 ### Run it
 
 ```bash
-cd rag-system
-
 # Pull models once
 ollama pull phi4-mini:3.8b
 ollama pull nomic-embed-text
@@ -47,39 +43,49 @@ docker compose up -d --build
 | Dashboard | http://localhost:3000/dashboard |
 | API docs | http://localhost:8000/docs |
 
-Upload `rag-system/sample-documents/company-handbook.md`, ask *"What are the company benefits?"*, then check your accuracy score on the dashboard.
+Upload `sample-documents/company-handbook.md`, ask *"What are the company benefits?"*, then check your accuracy score on the dashboard.
 
 ## 📁 Layout
 
 ```
-rag-system/
-├── backend/app/        # FastAPI: main.py, config.py, services/ (9 modules), tests/ (3 suites)
-├── frontend/src/       # ChatView + pages/Dashboard.tsx + hooks/useTheme.ts
-├── USER_GUIDE.md       # Non-technical user manual
-├── TROUBLESHOOTING.md  # Symptom → cause → fix
-├── ARCHITECTURE.md     # Design + data flows
-├── QUICKSTART.md       # 5-minute setup
-├── docker-compose.yml  # backend:8000, frontend:3000
-└── Makefile            # make up/down/test/logs/health/stats/shell/reset/backup
+.
+├── backend/app/
+│   ├── main.py            # app, CORS, router wiring
+│   ├── api/               # deps.py (service singletons) + routes/{health,documents,chat,metrics}.py
+│   ├── schemas/           # request/response models
+│   ├── core/              # config.py, logging.py
+│   ├── services/          # ingestion, retrieval, guardrails, scoring, metrics, RAG engine
+│   └── tests/
+├── frontend/
+│   ├── src/app/           # App.tsx: header, routes (dashboard is lazy-loaded)
+│   ├── src/features/      # chat/, documents/, dashboard/
+│   ├── src/hooks/         # useChat, useDocuments, useTheme
+│   ├── src/lib/           # api, sse, format
+│   ├── src/styles/        # tokens, highlighter inks, self-hosted fonts
+│   └── tests/             # npm test
+├── docs/                  # QUICKSTART, USER_GUIDE, TROUBLESHOOTING, ARCHITECTURE, REFERENCE
+├── sample-documents/
+├── volumes/               # local data (gitignored)
+└── docker-compose.yml  Makefile  deploy.sh  .env.example  TASK.md  BUG.md
 ```
 
 ## 📖 Docs
 
-- Non-technical help: [rag-system/USER_GUIDE.md](rag-system/USER_GUIDE.md)
-- Problem → fix: [rag-system/TROUBLESHOOTING.md](rag-system/TROUBLESHOOTING.md)
-- Full technical reference: [rag-system/README.md](rag-system/README.md)
-- Architecture: [rag-system/ARCHITECTURE.md](rag-system/ARCHITECTURE.md)
+- Non-technical help: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- Problem → fix: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+- Full technical reference: [docs/REFERENCE.md](docs/REFERENCE.md)
+- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Open work: [TASK.md](TASK.md), [BUG.md](BUG.md)
 
 ## 🧪 Tests
 
 ```bash
-cd rag-system
-docker exec rag-backend python -m pytest app/tests/ -v   # 24 tests
-cd frontend && npx tsc -b                                 # must pass before building frontend
+docker exec rag-backend python -m pytest app/tests/ -v   # backend
+cd frontend && npm test && npx tsc -b                     # frontend
 ```
 
 ## 🔒 Notes for production
 
 - No authentication is implemented — add it before exposing beyond trusted users.
-- CORS is wide open; sessions and rate limits are in-memory (single-worker assumptions).
-- Back up `rag-system/volumes/` (documents, vectors, `metrics.jsonl`).
+- CORS allows the local origins in `CORS_ORIGINS`; sessions and rate limits are in-memory (single-worker assumptions).
+- Back up `volumes/` (documents, vectors, `metrics.jsonl`).

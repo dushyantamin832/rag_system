@@ -1,7 +1,7 @@
 // Run: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { splitFences } from '../src/lib/format.ts'
+import { reflow, splitFences } from '../src/lib/format.ts'
 import { readSse } from '../src/lib/sse.ts'
 
 test('readSse handles split chunks, [DONE] and bad JSON', async () => {
@@ -21,5 +21,24 @@ test('splitFences treats an unclosed fence as code', () => {
   assert.deepEqual(splitFences('Run:\n```bash\nls'), [
     { code: false, text: 'Run:' },
     { code: true, text: 'ls' },
+  ])
+})
+
+test('unfenced curl becomes code, verbatim, with its continuations', () => {
+  assert.deepEqual(splitFences('Use this:\n\ncurl -X POST url \\\n  -H "a: b"\n\nThen retry.'), [
+    { code: false, text: 'Use this:' },
+    { code: true, text: 'curl -X POST url \\\n  -H "a: b"' },
+    { code: false, text: 'Then retry.' },
+  ])
+})
+
+test('reflow joins wrapped sentences but not headings or commands', () => {
+  assert.equal(reflow('a portal from\nwhich users read.\n\n1. Token\ncurl x\nnext'), 'a portal from which users read.\n1. Token\ncurl x\nnext')
+})
+
+test('a citation after a curl command stays out of the code', () => {
+  assert.deepEqual(splitFences('curl -d "x" (Document 3: a.pdf)'), [
+    { code: true, text: 'curl -d "x"' },
+    { code: false, text: '(Document 3: a.pdf)' },
   ])
 })

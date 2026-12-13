@@ -143,6 +143,9 @@
     color: #1d1d1b;
     underline-offset: 3px;
   }
+  .chip[aria-pressed="true"] {
+    @apply underline ring-2 ring-foreground;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

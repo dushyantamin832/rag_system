@@ -5,12 +5,12 @@ import { inkClass, splitFences } from '../../lib/format'
 
 interface Props {
   message: Message
-  selected: boolean
+  focus: number
   onShowPassage: (index: number) => void
   onVote: (value: 'up' | 'down') => void
 }
 
-export default function MessageView({ message, selected, onShowPassage, onVote }: Props) {
+export default function MessageView({ message, focus, onShowPassage, onVote }: Props) {
   if (message.role === 'user') {
     return <h2 className="whitespace-pre-wrap break-words pt-4 text-xl font-bold first:pt-0">{message.content}</h2>
   }
@@ -18,7 +18,7 @@ export default function MessageView({ message, selected, onShowPassage, onVote }
     <article className="space-y-3">
       {splitFences(message.content).map((part, i) =>
         part.code ? (
-          <pre key={i} className="whitespace-pre-wrap break-all rounded-md bg-muted p-4 font-mono text-sm">
+          <pre key={i} className="whitespace-pre-wrap break-words rounded-md bg-muted p-4 font-mono text-sm">
             {part.text}
           </pre>
         ) : (
@@ -45,7 +45,7 @@ export default function MessageView({ message, selected, onShowPassage, onVote }
               key={i}
               type="button"
               onClick={() => onShowPassage(i)}
-              aria-pressed={selected}
+              aria-pressed={focus === i}
               title={source.filename}
               className={`chip ${inkClass(i)}`}
             >

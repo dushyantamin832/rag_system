@@ -38,8 +38,8 @@ export default function Charts({ series, events }: { series: Bucket[]; events: G
               <YAxis yAxisId="count" orientation="right" allowDecimals={false} tick={axis} />
               <ReTooltip contentStyle={tooltip} />
               <Legend />
-              <Line yAxisId="pct" type="monotone" dataKey="avg_accuracy" name="Avg accuracy %" stroke="hsl(var(--foreground))" dot={false} strokeWidth={2} />
-              <Line yAxisId="count" type="monotone" dataKey="requests" name="Requests" stroke="var(--chart-2)" dot={false} strokeDasharray="5 5" strokeWidth={2} />
+              <Line yAxisId="pct" type="linear" isAnimationActive={false} dataKey="avg_accuracy" name="Avg accuracy %" stroke="hsl(var(--foreground))" strokeWidth={2} />
+              <Line yAxisId="count" type="linear" isAnimationActive={false} dataKey="requests" name="Requests" stroke="var(--chart-2)" strokeDasharray="5 5" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </div>

@@ -14,7 +14,7 @@ import { useTheme } from '../hooks/useTheme'
 const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 font-bold ${isActive ? 'bg-foreground text-background' : 'hover:bg-muted'}`
+  `rounded-md px-2 py-1.5 font-bold sm:px-3 ${isActive ? 'bg-foreground text-background' : 'hover:bg-muted'}`
 
 export default function App() {
   const { theme, setTheme } = useTheme()
@@ -24,7 +24,7 @@ export default function App() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b-[3px] border-foreground px-5 py-3 md:px-8">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b-[3px] border-foreground px-4 md:gap-x-6 py-3 md:px-8">
         <p className="text-2xl font-bold">
           <mark className="ink-0">VYAS</mark>
         </p>
@@ -40,9 +40,9 @@ export default function App() {
         <div className="ml-auto flex items-center gap-2">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline">
-                <FileText /> Documents
-                {docs.loaded && <span className="tabular-nums">({docs.documents.length})</span>}
+              <Button variant="outline" aria-label="Documents">
+                <FileText /> <span className="hidden sm:inline">Documents</span>
+                {docs.loaded && <span className="hidden tabular-nums sm:inline">({docs.documents.length})</span>}
               </Button>
             </SheetTrigger>
             <SheetContent className="w-full overflow-y-auto p-6 sm:max-w-md">

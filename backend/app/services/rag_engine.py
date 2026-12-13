@@ -369,7 +369,7 @@ Never mention context, chunks, embeddings, or sources."""
                     "filename": r["metadata"].get("filename", "Unknown"),
                     "chunk_index": r["metadata"].get("chunk_index", 0),
                     "score": r.get("score", 0),
-                    "content_preview": r["content"][:200] + "..." if len(r["content"]) > 200 else r["content"]
+                    "content_preview": r["content"]
                 }
                 for r in search_results
             ]
@@ -446,7 +446,7 @@ Never mention context, chunks, embeddings, or sources."""
                 "filename": r["metadata"].get("filename", "Unknown"),
                 "chunk_index": r["metadata"].get("chunk_index", 0),
                 "score": r.get("score", 0),
-                "content_preview": r["content"][:200] + "..." if len(r["content"]) > 200 else r["content"],
+                "content_preview": r["content"],
             }
             for r in search_results
         ]

@@ -1,6 +1,6 @@
 # VYAS — Troubleshooting
 
-Symptom → cause → fix. Run all commands from `rag-system/` unless noted. Companion: [USER_GUIDE.md](USER_GUIDE.md) for normal usage.
+Symptom → cause → fix. Run all commands from the repo root unless noted. Companion: [USER_GUIDE.md](USER_GUIDE.md) for normal usage.
 
 ## Quick health check
 
@@ -114,7 +114,7 @@ docker exec rag-backend python -m pytest app/tests/ -v
 
 - Never rely on system/Anaconda Python: its newer `langchain` skew breaks imports (`LangSmithParams` error). Use the container.
 - `test_main.py` import errors after editing: run a syntax check first —
-  `python3 -c "import ast; ast.parse(open('app/main.py').read())"`.
+  `python3 -c "import ast; ast.parse(open('backend/app/main.py').read())"`.
 - Frontend build fails on `TS6133` (unused import): remove it, then verify locally with `npx tsc -b` before `docker compose build frontend`.
 
 ## 10. Reset procedures

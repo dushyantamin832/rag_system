@@ -63,7 +63,7 @@ Greetings / `hi i need help` get a brief friendly reply with no retrieval.
 ```bash
 # Clone the repository
 git clone <your-repo-url>
-cd rag-system
+cd <repo-folder>
 
 # Copy environment file
 cp .env.example .env
@@ -85,7 +85,7 @@ Backend in Docker reaches host Ollama via `http://host.docker.internal:11434`
 
 ```bash
 # Build and start all services
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 ### 4. Access the Application
@@ -98,40 +98,25 @@ docker-compose up -d --build
 ## 📁 Project Structure
 
 ```
-rag-system/
-├── backend/                 # FastAPI Backend
-│   ├── app/
-│   │   ├── main.py         # FastAPI application + metrics endpoints
-│   │   ├── config.py       # Configuration settings
-│   │   └── services/
-│   │       ├── document_processor.py  # Document parsing, table-aware chunking
-│   │       ├── vector_store.py        # ChromaDB integration
-│   │       ├── hybrid_store.py        # BM25 index + RRF fusion re-rank
-│   │       ├── query_prep.py          # Normalize + exact-term extraction
-│   │       ├── guardrails.py          # Input/ingestion/output safety gates
-│   │       ├── evaluator.py           # Proxy scores + local-LLM judge
-│   │       ├── metrics_store.py       # JSONL metrics log + aggregates
-│   │       └── rag_engine.py          # RAG logic
-│   ├── requirements.txt
-│   └── Dockerfile
-├── frontend/               # React Frontend
-│   ├── src/
-│   │   ├── App.tsx        # Chat view + router shell
-│   │   ├── pages/Dashboard.tsx  # Accuracy/security dashboard
-│   │   ├── hooks/useTheme.ts    # Shared dark-mode state
-│   │   └── App.css        # Styles
-│   ├── package.json
-│   ├── Dockerfile
-│   └── nginx.conf
-├── volumes/               # Persistent data
-│   ├── chroma_db/        # Vector database + bm25.pkl
-│   ├── documents/        # Uploaded files
-│   └── logs/             # app.log + metrics.jsonl
-├── USER_GUIDE.md         # Non-technical user manual
-├── TROUBLESHOOTING.md    # Symptom → cause → fix
-├── docker-compose.yml    # Docker orchestration
-├── .env.example          # Environment template
-└── README.md            # This file
+.
+├── backend/app/
+│   ├── main.py            # app, CORS, router wiring
+│   ├── api/               # deps.py (service singletons) + routes/{health,documents,chat,metrics}.py
+│   ├── schemas/           # request/response models
+│   ├── core/              # config.py, logging.py
+│   ├── services/          # ingestion, retrieval, guardrails, scoring, metrics, RAG engine
+│   └── tests/
+├── frontend/
+│   ├── src/app/           # App.tsx: header, routes (dashboard is lazy-loaded)
+│   ├── src/features/      # chat/, documents/, dashboard/
+│   ├── src/hooks/         # useChat, useDocuments, useTheme
+│   ├── src/lib/           # api, sse, format
+│   ├── src/styles/        # tokens, highlighter inks, self-hosted fonts
+│   └── tests/             # npm test
+├── docs/                  # QUICKSTART, USER_GUIDE, TROUBLESHOOTING, ARCHITECTURE, REFERENCE
+├── sample-documents/
+├── volumes/               # local data (gitignored)
+└── docker-compose.yml  Makefile  deploy.sh  .env.example  TASK.md  BUG.md
 ```
 
 ## 📖 Usage Guide
@@ -267,7 +252,7 @@ curl -X POST \
 - Store API keys in `.env` file (never commit)
 - Use HTTPS in production
 - No authentication is implemented — add it before exposing the app or dashboard beyond trusted users
-- Set up proper CORS policies (currently wide open)
+- Set `CORS_ORIGINS` to your real frontend origin
 - Regular backups of `volumes/` directory (documents, vectors, `metrics.jsonl`)
 
 ## 🚀 Production Deployment
@@ -284,7 +269,7 @@ curl -X POST \
 
 ```bash
 # Build for production
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 # Or deploy to Kubernetes
 kubectl apply -f k8s/
@@ -300,7 +285,7 @@ Non-technical manual: [USER_GUIDE.md](USER_GUIDE.md).
 **Backend won't start**
 ```bash
 # Check logs
-docker-compose logs backend
+docker compose logs backend
 
 # Verify environment variables
 cat .env
@@ -318,14 +303,14 @@ cat .env
 # Prefer native Metal Ollama (phi4-mini:3.8b) over Docker Ollama on Mac
 ollama list  # must show phi4-mini:3.8b + nomic-embed-text
 # Check per-stage timing in backend logs: retrieval vs llm_time vs top_score
-docker-compose logs backend | grep -E "retrieval|llm_time"
+docker compose logs backend | grep -E "retrieval|llm_time"
 # Reduce top_k (default 3) or MAX_CONTEXT_LENGTH for faster prefill
 ```
 
 ### Getting Help
 
 - Check API docs: http://localhost:8000/docs
-- Review logs: `docker-compose logs -f`
+- Review logs: `docker compose logs -f`
 - Open an issue on GitHub
 
 ## 📈 Future Enhancements
@@ -356,10 +341,10 @@ MIT License - feel free to use for your own projects!
 
 | Situation         | Command                        |
 | ----------------- | ------------------------------ |
-| First time        | `docker-compose up -d --build` |
-| Restart app       | `docker-compose up -d`         |
-| After `stop`      | `docker-compose start`         |
-| After code change | `docker-compose up -d --build` |
-| View logs         | `docker-compose logs -f`       |
+| First time        | `docker compose up -d --build` |
+| Restart app       | `docker compose up -d`         |
+| After `stop`      | `docker compose start`         |
+| After code change | `docker compose up -d --build` |
+| View logs         | `docker compose logs -f`       |
 <!-- docker exec -it rag-ollama ollama pull mistral
 docker exec -it rag-ollama ollama pull nomic-embed-text -->

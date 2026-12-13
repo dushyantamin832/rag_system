@@ -6,6 +6,7 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 
 | ID | Area | Symptom | Root cause | Planned fix |
 |---|---|---|---|---|
+| B-21 | Copy | "100% accurate" claims more than the groundedness heuristic measures | Label predates the redesign | Change to "grounded" if approved |
 
 ## Deferred (design decisions, not scheduled)
 
@@ -14,6 +15,7 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | D-01 | Sessions | In-memory; lost on restart, single worker only | Needs Redis or a persistent store |
 | D-02 | LLM provider | No fallback or timeout if Ollama is unreachable | Design decision |
 | D-03 | Dependencies | langchain 0.1.x, chromadb 0.4.x pinned | Upgrade needs compatibility pass |
+| D-05 | Privacy | Source passages and answers reach the browser without PII redaction | The redaction regex also blanks timestamps and long numbers in technical docs |
 | D-04 | Security | No authentication on any endpoint, including metrics reset and document delete | Out of scope for this revamp |
 
 ## Fixed
@@ -50,3 +52,4 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | B-16 | Frontend | SSE `error` event swallowed | Shown on the answer |
 | B-18 | Dashboard | Request count line clipped above 100 (shared % axis) | Own right-hand axis |
 | B-19 | Frontend | Delete removed a document with no confirmation | Confirm dialog |
+| B-20 | Sources | Passages cut at 200 characters, so answers could not be checked | Full passage sent in `content_preview` (unredacted, as previews already were) |

@@ -13,7 +13,7 @@ Get VYAS running in 5 minutes!
 ### 1. Navigate to the project
 
 ```bash
-cd rag-system
+cd <repo-folder>
 ```
 
 ### 2. Configure environment + pull models
@@ -39,7 +39,7 @@ Defaults in `docker-compose.yml` already point the backend at host Ollama via `h
 make build && make up
 
 # Option 3: Manual Docker
-docker-compose up --build -d
+docker compose up --build -d
 ```
 
 ### 4. Access the application
@@ -64,13 +64,13 @@ docker-compose up --build -d
 
 ```bash
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
 # Stop services
-docker-compose down
+docker compose down
 
 # Restart
-docker-compose restart
+docker compose restart
 
 # Check health
 curl http://localhost:8000/health
@@ -86,7 +86,7 @@ Stale UI after an update (no Dashboard button)? Hard-refresh once (`Cmd+Shift+R`
 **Backend won't start**
 ```bash
 # Check logs
-docker-compose logs backend
+docker compose logs backend
 
 # Models must be pulled natively
 ollama list  # expect phi4-mini:3.8b + nomic-embed-text
@@ -98,7 +98,7 @@ ollama list  # expect phi4-mini:3.8b + nomic-embed-text
 curl http://localhost:8000/health
 
 # Restart both services
-docker-compose restart
+docker compose restart
 ```
 
 **Documents not processing**
@@ -127,7 +127,7 @@ docker-compose restart
 
 - Non-technical help: [USER_GUIDE.md](USER_GUIDE.md)
 - Problem → fix: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
-- Check full documentation: [README.md](README.md)
+- Check full documentation: [REFERENCE.md](REFERENCE.md)
 - Architecture details: [ARCHITECTURE.md](ARCHITECTURE.md)
 - API reference: http://localhost:8000/docs
 
