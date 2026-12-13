@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 class ChatRequest(BaseModel):
     query: str = Field(..., description="User query")
     session_id: Optional[str] = Field(None, description="Chat session ID")
-    top_k: int = Field(3, description="Number of relevant documents to retrieve")
+    top_k: int = Field(3, ge=1, le=10, description="Number of relevant documents to retrieve")
 
 
 class ChatResponse(BaseModel):

@@ -13,6 +13,7 @@ tests without services), hybrid falls back to BM25-only instead of 500ing.
 
 import pickle
 import re
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -40,6 +41,7 @@ class HybridStore:
         self.documents: List[str] = []
         self.metadatas: List[Dict[str, Any]] = []
         self._bm25: Any = None
+        self._lock = threading.RLock()
         self._load()
 
     # -- persistence -----------------------------------------------------
@@ -75,24 +77,26 @@ class HybridStore:
 
     # -- writes (mirror VectorStore) --------------------------------------
     def add_document(self, doc_id: str, chunks: List[Any]) -> None:
-        for chunk in chunks:
-            content = getattr(chunk, "content", str(chunk))
-            metadata = dict(getattr(chunk, "metadata", {}) or {})
-            metadata.setdefault("doc_id", doc_id)
-            self.ids.append(f"{doc_id}_{getattr(chunk, 'chunk_index', len(self.ids))}")
-            self.documents.append(content)
-            self.metadatas.append(metadata)
-        self._rebuild_bm25()
-        self._save()
+        with self._lock:
+            for chunk in chunks:
+                content = getattr(chunk, "content", str(chunk))
+                metadata = dict(getattr(chunk, "metadata", {}) or {})
+                metadata.setdefault("doc_id", doc_id)
+                self.ids.append(f"{doc_id}_{getattr(chunk, 'chunk_index', len(self.ids))}")
+                self.documents.append(content)
+                self.metadatas.append(metadata)
+            self._rebuild_bm25()
+            self._save()
 
     def delete_document(self, doc_id: str) -> None:
-        keep = [i for i, m in enumerate(self.metadatas)
-                if m.get("doc_id") != doc_id]
-        self.ids = [self.ids[i] for i in keep]
-        self.documents = [self.documents[i] for i in keep]
-        self.metadatas = [self.metadatas[i] for i in keep]
-        self._rebuild_bm25()
-        self._save()
+        with self._lock:
+            keep = [i for i, m in enumerate(self.metadatas)
+                    if m.get("doc_id") != doc_id]
+            self.ids = [self.ids[i] for i in keep]
+            self.documents = [self.documents[i] for i in keep]
+            self.metadatas = [self.metadatas[i] for i in keep]
+            self._rebuild_bm25()
+            self._save()
 
     def reset(self) -> None:
         self.ids, self.documents, self.metadatas, self._bm25 = [], [], [], None
@@ -168,8 +172,15 @@ class HybridStore:
         except Exception as e:
             log.error(f"dense branch failed, BM25-only fallback: {e}")
 
-        # 2. Sparse branch (always local, always available).
-        sparse = self.sparse_search(query, k=k_sparse)
+        # 2. Sparse branch (always local, always available). Hits and their
+        # rows are read under one lock so a concurrent write can't misalign them.
+        with self._lock:
+            sparse = [
+                {**s, "id": self.ids[s["index"]],
+                 "content": self.documents[s["index"]],
+                 "metadata": self.metadatas[s["index"]]}
+                for s in self.sparse_search(query, k=k_sparse)
+            ]
 
         # 3. RRF fusion over chunk-id keys.
         fused: Dict[str, Dict[str, Any]] = {}
@@ -193,15 +204,10 @@ class HybridStore:
             _add(key, {**d, "id": key}, r, "dense")
 
         for s in sparse:
-            i = s["index"]
-            # Reconcile with dense entry when ids align, else synthesize.
-            key = self.ids[i] if i < len(self.ids) else f"sparse_{i}"
-            base = {"id": key,
-                    "content": self.documents[i] if i < len(self.documents) else "",
-                    "metadata": self.metadatas[i] if i < len(self.metadatas) else {},
+            # Merges ranks when dense already produced this chunk id.
+            base = {"id": s["id"], "content": s["content"], "metadata": s["metadata"],
                     "score": 0.0, "bm25_score": s["bm25_score"]}
-            # If dense already produced this chunk id, merge ranks.
-            _add(key, base, s["rank"], "sparse")
+            _add(s["id"], base, s["rank"], "sparse")
 
         if not fused:
             return []

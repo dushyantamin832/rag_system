@@ -3,6 +3,8 @@ Vector store service using ChromaDB for document embeddings and retrieval.
 """
 
 import os
+import threading
+import time
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
@@ -18,6 +20,10 @@ class VectorStore:
     def __init__(self):
         self.db_path = settings.CHROMA_DB_PATH
         self.collection_name = settings.COLLECTION_NAME
+        # Listing/size caches: the UI polls these every 2s during ingestion.
+        self._cache_lock = threading.Lock()
+        self._docs_cache: Optional[List[Dict[str, Any]]] = None
+        self._size_cache: Optional[tuple] = None  # (monotonic time, bytes)
         
         # Ensure directory exists
         Path(self.db_path).mkdir(parents=True, exist_ok=True)
@@ -132,6 +138,7 @@ class VectorStore:
             documents=documents,
             metadatas=metadatas
         )
+        self._invalidate()
     
     def search(
         self, 
@@ -185,9 +192,21 @@ class VectorStore:
         self.collection.delete(
             where={"doc_id": doc_id}
         )
+        self._invalidate()
     
+    def _invalidate(self) -> None:
+        with self._cache_lock:
+            self._docs_cache = None
+            self._size_cache = None
+
     def list_documents(self) -> List[Dict[str, Any]]:
-        """List all unique documents in the store."""
+        """List all unique documents in the store (cached until a write)."""
+        with self._cache_lock:
+            if self._docs_cache is None:
+                self._docs_cache = self._scan_documents()
+            return [dict(d) for d in self._docs_cache]
+
+    def _scan_documents(self) -> List[Dict[str, Any]]:
         results = self.collection.get(
             include=["metadatas"]
         )
@@ -235,7 +254,9 @@ class VectorStore:
         return self.collection.count()
     
     def get_storage_size(self) -> int:
-        """Get storage size in bytes."""
+        """Get storage size in bytes (cached for 30s)."""
+        if self._size_cache and time.monotonic() - self._size_cache[0] < 30:
+            return self._size_cache[1]
         total_size = 0
         db_path = Path(self.db_path)
         if db_path.exists():
@@ -244,6 +265,7 @@ class VectorStore:
                     total_size += entry.stat().st_size
                 elif entry.is_dir():
                     total_size += self._get_dir_size(entry.path)
+        self._size_cache = (time.monotonic(), total_size)
         return total_size
     
     def _get_dir_size(self, path: str) -> int:
@@ -263,3 +285,4 @@ class VectorStore:
             name=self.collection_name,
             metadata={"hnsw:space": "cosine"}
         )
+        self._invalidate()

@@ -10,11 +10,11 @@ from langchain_openai import ChatOpenAI
 # from langchain_community.llms import Ollama
 from langchain_community.chat_models import ChatOllama
 from langchain.schema import SystemMessage, HumanMessage, AIMessage
+from starlette.concurrency import run_in_threadpool
 
 from ..core.config import settings
 from .vector_store import VectorStore
 from ..core.logging import log
-import traceback
 
 @dataclass
 class ChatMessage:
@@ -337,7 +337,7 @@ Never mention context, chunks, embeddings, or sources."""
 
             # Retrieve relevant documents (hybrid dense+BM25 → RRF re-rank)
             t0 = time.time()
-            search_results = self._retrieve(query, top_k=top_k)
+            search_results = await run_in_threadpool(self._retrieve, query, top_k)
             top_score = self._top_score(search_results)
             lexical = self._has_lexical_hit(query, search_results)
             log.info(
@@ -380,8 +380,7 @@ Never mention context, chunks, embeddings, or sources."""
                 "contexts": [r["content"] for r in search_results],
             }
         except Exception as exc:
-            log.error(exc)
-            log.error(traceback.print_exc())
+            log.exception(f"chat failed: {exc}")
             raise
 
     async def chat_stream(
@@ -421,7 +420,7 @@ Never mention context, chunks, embeddings, or sources."""
             return
 
         # Retrieve relevant documents (hybrid dense+BM25 → RRF re-rank)
-        search_results = self._retrieve(query, top_k=top_k)
+        search_results = await run_in_threadpool(self._retrieve, query, top_k)
         top_score = self._top_score(search_results)
         lexical = self._has_lexical_hit(query, search_results)
         log.info(
@@ -455,6 +454,11 @@ Never mention context, chunks, embeddings, or sources."""
         yield json.dumps({
             "type": "sources",
             "sources": sources
+        })
+        # Full chunk text for scoring; the route consumes this and drops it.
+        yield json.dumps({
+            "type": "contexts",
+            "contexts": [r["content"] for r in search_results],
         })
 
         # Stream response

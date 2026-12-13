@@ -18,22 +18,8 @@ if ! command -v docker &> /dev/null; then
     exit 1
 fi
 
-if ! command -v docker-compose &> /dev/null; then
+if ! docker compose version &> /dev/null; then
     echo -e "${RED}❌ Docker Compose is not installed. Please install Docker Compose first.${NC}"
-    exit 1
-fi
-
-# Check if .env file exists
-if [ ! -f .env ]; then
-    echo -e "${YELLOW}⚠️  .env file not found. Creating from template...${NC}"
-    cp .env.example .env
-    echo -e "${YELLOW}⚠️  Please edit .env file and add your OpenAI API key before continuing.${NC}"
-    exit 1
-fi
-
-# Check if OpenAI API key is set
-if grep -q "your_openai_api_key_here" .env; then
-    echo -e "${RED}❌ Please set your OpenAI API key in the .env file${NC}"
     exit 1
 fi
 
@@ -41,14 +27,14 @@ echo -e "${GREEN}✅ Prerequisites check passed${NC}"
 
 # Create necessary directories
 echo "📁 Creating directories..."
-mkdir -p volumes/chroma_db volumes/documents
+mkdir -p volumes/chroma_db volumes/documents volumes/logs
 
 # Build and start services
 echo "🔨 Building Docker images..."
-docker-compose build
+docker compose build
 
 echo "🚀 Starting services..."
-docker-compose up -d
+docker compose up -d
 
 # Wait for services to be ready
 echo "⏳ Waiting for services to start..."
@@ -71,7 +57,7 @@ while [ $attempt -le $max_attempts ]; do
 done
 
 if [ $attempt -gt $max_attempts ]; then
-    echo -e "${RED}❌ Backend failed to start. Check logs with: docker-compose logs backend${NC}"
+    echo -e "${RED}❌ Backend failed to start. Check logs with: docker compose logs backend${NC}"
     exit 1
 fi
 
@@ -85,9 +71,9 @@ echo "   Backend API: http://localhost:8000"
 echo "   API Docs: http://localhost:8000/docs"
 echo ""
 echo "📊 Useful commands:"
-echo "   View logs: docker-compose logs -f"
-echo "   Stop: docker-compose down"
-echo "   Restart: docker-compose restart"
+echo "   View logs: docker compose logs -f"
+echo "   Stop: docker compose down"
+echo "   Restart: docker compose restart"
 echo ""
 echo -e "${YELLOW}💡 Next steps:${NC}"
 echo "   1. Open http://localhost:3000 in your browser"

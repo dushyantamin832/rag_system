@@ -73,7 +73,7 @@ health:
 # Reset database (WARNING: Deletes all data!)
 reset:
 	@echo "WARNING: This will delete all documents and embeddings!"
-	@read -p "Are you sure? [y/N] " confirm && [ $$confirm = y ] && docker compose exec backend python -c "from app.services.vector_store import VectorStore; VectorStore().reset()" || echo "Cancelled"
+	@read -p "Are you sure? [y/N] " confirm && [ $$confirm = y ] && docker compose exec backend python -c "from app.services.vector_store import VectorStore; from app.services.hybrid_store import HybridStore; VectorStore().reset(); HybridStore().reset()" && docker compose restart backend || echo "Cancelled"
 
 # Backup data
 backup:

@@ -25,7 +25,6 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
     try:
         # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
-        log.info(f"session_id  ={session_id}")
 
         # Layer 1: input guardrails (rate → injection → pii → toxic → off-topic)
         guard = check_input(request.query, session_id)
@@ -54,10 +53,8 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
             session_id=session_id,
             top_k=request.top_k
         )
-        log.info(f"Result  ={result}")
 
         processing_time = time.time() - start_time
-        log.info(f"hey processing_time ={processing_time}")
 
         # Instant proxy scores (no model call) on full retrieved contexts
         contexts = result.get("contexts", [])
@@ -149,25 +146,35 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
             return
 
         sources: list = []
+        contexts: list = []
         parts: list = []
-        async for chunk in rag_engine.chat_stream(
-            query=request.query,
-            session_id=session_id,
-            top_k=request.top_k
-        ):
-            try:
-                msg = _json.loads(chunk)
-                if msg.get("type") == "sources":
-                    sources = msg.get("sources", [])
-                elif msg.get("type") == "content":
-                    parts.append(msg.get("content", ""))
-            except Exception:
-                pass
-            yield f"data: {chunk}\n\n"
+        try:
+            async for chunk in rag_engine.chat_stream(
+                query=request.query,
+                session_id=session_id,
+                top_k=request.top_k
+            ):
+                try:
+                    msg = _json.loads(chunk)
+                    if msg.get("type") == "contexts":  # internal, never sent to client
+                        contexts = msg.get("contexts", [])
+                        continue
+                    if msg.get("type") == "sources":
+                        sources = msg.get("sources", [])
+                    elif msg.get("type") == "content":
+                        parts.append(msg.get("content", ""))
+                except Exception:
+                    pass
+                yield f"data: {chunk}\n\n"
+        except Exception as e:
+            # Headers are already sent, so report the failure inside the stream.
+            log.exception(f"chat_stream failed: {e}")
+            yield f"data: {_json.dumps({'type': 'error', 'content': 'Failed to generate a response'})}\n\n"
+            yield "data: [DONE]\n\n"
+            return
 
         answer = "".join(parts)
-        previews = [s.get("content_preview", "") for s in sources]
-        scores = proxy_scores(request.query, answer, previews)
+        scores = proxy_scores(request.query, answer, contexts)
         accuracy = accuracy_of(scores)
         entry = metrics.record({
             "session_id": session_id,
@@ -183,7 +190,7 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
         })
         background_tasks.add_task(
             _judge_and_refine, entry["id"], request.query,
-            "\n---\n".join(previews)[:2500], answer,
+            "\n---\n".join(contexts)[:2500], answer,
         )
         yield f"data: {_json.dumps({'type': 'done', 'accuracy_pct': accuracy, 'request_id': entry['id']})}\n\n"
         yield "data: [DONE]\n\n"

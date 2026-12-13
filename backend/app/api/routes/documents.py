@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
+from ...core.config import settings
 from ...core.logging import log
 from ...schemas.documents import DocumentInfo
 from ...services.guardrails import scan_document_text
@@ -29,7 +31,8 @@ async def upload_document(
     """
     # Validate file extension
     allowed_extensions = {'.pdf', '.docx', '.txt', '.md'}
-    file_ext = Path(file.filename).suffix.lower()
+    filename = Path(file.filename).name  # drop any client-supplied directories
+    file_ext = Path(filename).suffix.lower()
     
     if file_ext not in allowed_extensions:
         raise HTTPException(
@@ -37,21 +40,27 @@ async def upload_document(
             detail=f"Unsupported file type. Allowed: {', '.join(allowed_extensions)}"
         )
     
+    if file.size and file.size > settings.MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File too large. Limit: {settings.MAX_FILE_SIZE // (1024 * 1024)} MB",
+        )
+
     # Generate unique document ID
     doc_id = str(uuid.uuid4())
-    safe_filename = f"{doc_id}_{file.filename}"
+    safe_filename = f"{doc_id}_{filename}"
     file_path = UPLOAD_DIR / safe_filename
     upload_date = datetime.now().isoformat()
     
     try:
         # Save uploaded file
         with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            await run_in_threadpool(shutil.copyfileobj, file.file, buffer)
 
         # Register task BEFORE background work starts so polling sees it.
         processing_tasks[doc_id] = {
             "id": doc_id,
-            "filename": file.filename,
+            "filename": filename,
             "upload_date": upload_date,
             "status": "processing",
             "progress": 5,
@@ -60,18 +69,17 @@ async def upload_document(
             "error": None,
         }
         
-        log.info("started processing the doc")
         # Process document in background
         background_tasks.add_task(
             process_document_task,
             doc_id=doc_id,
             file_path=str(file_path),
-            original_filename=file.filename
+            original_filename=filename
         )
         
         return DocumentInfo(
             id=doc_id,
-            filename=file.filename,
+            filename=filename,
             upload_date=upload_date,
             status="processing"
         )
@@ -83,7 +91,7 @@ async def upload_document(
 
 
 @router.get("/documents", response_model=List[DocumentInfo], tags=["Documents"])
-async def list_documents():
+def list_documents():
     """List all uploaded documents, including in-progress uploads."""
     stored = vector_store.list_documents()
     # Warn-only stale-vector check: chunks extracted with a different PDF
@@ -122,14 +130,14 @@ async def list_documents():
             status=t["status"],
             chunk_count=t.get("chunk_count", 0),
         )
-        for t in processing_tasks.values()
+        for t in list(processing_tasks.values())
         if t["id"] not in stored_ids and t["status"] in ("processing", "failed")
     ]
     return [*pending, *stored]
 
 
 @router.get("/documents/{doc_id}/status", tags=["Documents"])
-async def get_document_status(doc_id: str):
+def get_document_status(doc_id: str):
     """Poll ingestion progress for a single document (no manual refresh needed)."""
     if doc_id in processing_tasks:
         return processing_tasks[doc_id]
@@ -140,7 +148,7 @@ async def get_document_status(doc_id: str):
 
 
 @router.delete("/documents/{doc_id}", tags=["Documents"])
-async def delete_document(doc_id: str):
+def delete_document(doc_id: str):
     """Delete a document and its embeddings."""
     try:
         vector_store.delete_document(doc_id)
@@ -186,6 +194,7 @@ def process_document_task(doc_id: str, file_path: str, original_filename: str):
                 log.error(f"quarantined chunk {ch.chunk_index} of {doc_id}: {scan.matches}")
             else:
                 ch.metadata["trusted"] = True
+                ch.metadata["filename"] = original_filename  # not the on-disk name
                 trusted.append(ch)
         if quarantined:
             metrics.record({

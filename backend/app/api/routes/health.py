@@ -23,7 +23,7 @@ async def root():
 
 
 @router.get("/health", response_model=HealthCheck, tags=["Health"])
-async def health_check():
+def health_check():
     """Health check endpoint."""
     return HealthCheck(
         status="healthy",
@@ -37,7 +37,7 @@ async def health_check():
 
 
 @router.get("/stats", tags=["Statistics"])
-async def get_stats():
+def get_stats():
     """Get system statistics."""
     return {
         "documents": vector_store.get_document_count(),

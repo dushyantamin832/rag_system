@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
     DEBUG: bool = False
+    # Comma-separated browser origins allowed to call the API.
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173"
     
     # OpenAI Settings
     OPENAI_API_KEY: str = ""

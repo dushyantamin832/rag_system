@@ -28,17 +28,33 @@ class MetricsStore:
         self._load_tail()
 
     def _load_tail(self) -> None:
+        """Replay the JSONL: request records, with later patch lines merged in."""
         try:
             if not self.path.exists():
                 return
-            lines = self.path.read_text().splitlines()[-self.ring.maxlen:]
-            for line in lines:
+            records: Dict[str, Dict[str, Any]] = {}
+            for line in self.path.read_text().splitlines():
                 try:
-                    self.ring.append(json.loads(line))
+                    entry = json.loads(line)
+                    if entry.get("kind") == "patch":
+                        if entry["target"] in records:
+                            records[entry["target"]].update(entry["patch"])
+                    else:
+                        records[entry["id"]] = entry
                 except Exception:
                     continue
+            self.ring.extend(records.values())
         except Exception as e:
             log.error(f"metrics load failed: {e}")
+
+    def _append(self, entry: Dict[str, Any]) -> None:
+        # shortcut: the file only grows; compact or rotate if it gets large.
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path, "a") as f:
+                f.write(json.dumps(entry) + "\n")
+        except Exception as e:
+            log.error(f"metrics append failed: {e}")
 
     def record(self, entry: Dict[str, Any]) -> Dict[str, Any]:
         entry = {
@@ -48,17 +64,12 @@ class MetricsStore:
             **entry,
         }
         self.ring.append(entry)
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.path, "a") as f:
-                f.write(json.dumps(entry) + "\n")
-        except Exception as e:
-            log.error(f"metrics append failed: {e}")
+        self._append(entry)
         return entry
 
     def requests(self, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
-        items = [e for e in self.ring if e.get("kind") == "request"]
-        items = sorted(items, key=lambda e: e.get("ts", ""), reverse=True)
+        # The ring is in append (= time) order, so newest-first is just reversed.
+        items = [e for e in reversed(list(self.ring)) if e.get("kind") == "request"]
         return items[offset:offset + limit]
 
     def _requests_all(self) -> List[Dict[str, Any]]:
@@ -128,9 +139,7 @@ class MetricsStore:
     def feedback(self, request_id: str, vote: str) -> Optional[Dict[str, Any]]:
         for e in self.ring:
             if e.get("id") == request_id and e.get("kind") == "request":
-                e["feedback"] = vote
-                self._persist_ring()
-                return e
+                return self.refine(request_id, {"feedback": vote})
         return None
 
     def refine(self, request_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -138,7 +147,7 @@ class MetricsStore:
         for e in self.ring:
             if e.get("id") == request_id and e.get("kind") == "request":
                 e.update(patch)
-                self._persist_ring()
+                self._append({"kind": "patch", "target": request_id, "patch": patch})
                 return e
         return None
 
@@ -152,12 +161,3 @@ class MetricsStore:
         except Exception as e:
             log.error(f"metrics reset failed: {e}")
         return removed
-
-    def _persist_ring(self) -> None:
-        try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.path, "w") as f:
-                for e in self.ring:
-                    f.write(json.dumps(e) + "\n")
-        except Exception as e:
-            log.error(f"metrics persist failed: {e}")
