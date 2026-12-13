@@ -62,7 +62,7 @@ A reply has up to three parts:
 
 1. **The answer text**, written only from retrieved document sections.
 2. **Passage labels** under the answer, one per excerpt used, each in its own highlighter colour. The matching excerpts appear beside the answer (on a phone, tap a label), each with its file name and relevance. Excerpts belong to the whole answer, not to individual sentences.
-3. **XX% accurate** — the trust score for this reply:
+3. **XX% grounded** — the trust score for this reply:
    - **100%** means every part of the reply comes straight from your documents.
    - Lower scores mean parts of the reply couldn't be traced to the retrieved sections — treat those parts with caution.
    - The score appears instantly and may sharpen a few seconds later when a second AI opinion lands (the dashboard shows both).
@@ -120,7 +120,7 @@ The sun/moon button in the header switches light and dark. Your choice is rememb
 
 **Why does VYAS say it can't find something I know is in the document?** Usually one of: the document is still Processing (wait for Ready), it's a scanned PDF with no readable text, the wording differs a lot from the document (try the document's own terms, codes, or IDs verbatim), or the answer spans a table that got split. Rephrase once before assuming it's broken.
 
-**What does "0% accurate" mean?** No sentence of the reply could be traced to the retrieved sections. Don't rely on that reply.
+**What does "0% grounded" mean?** No sentence of the reply could be traced to the retrieved sections. Don't rely on that reply.
 
 **What does "pending…" under Judge mean?** The second AI opinion hasn't landed yet — it arrives a few seconds after the answer. Reload the dashboard row shortly.
 

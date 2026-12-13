@@ -6,7 +6,6 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 
 | ID | Area | Symptom | Root cause | Planned fix |
 |---|---|---|---|---|
-| B-21 | Copy | "100% accurate" claims more than the groundedness heuristic measures | Label predates the redesign | Change to "grounded" if approved |
 
 ## Deferred (design decisions, not scheduled)
 
@@ -53,3 +52,4 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | B-18 | Dashboard | Request count line clipped above 100 (shared % axis) | Own right-hand axis |
 | B-19 | Frontend | Delete removed a document with no confirmation | Confirm dialog |
 | B-20 | Sources | Passages cut at 200 characters, so answers could not be checked | Full passage sent in `content_preview` (unredacted, as previews already were) |
+| B-21 | Copy | "100% accurate" claimed more than the score measures | Chat label now says "grounded" |

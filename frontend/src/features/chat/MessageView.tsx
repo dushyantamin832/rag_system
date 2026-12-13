@@ -59,10 +59,10 @@ export default function MessageView({ message, focus, onShowPassage, onVote }: P
           {message.accuracy_pct != null && (
             <span
               className="mr-2 flex items-center gap-1 tabular-nums"
-              title="Blended accuracy: faithfulness-weighted groundedness score"
+              title="How closely the answer matches the retrieved passages"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden />
-              {message.accuracy_pct.toFixed(0)}% accurate
+              {message.accuracy_pct.toFixed(0)}% grounded
             </span>
           )}
           <Button variant={message.vote === 'up' ? 'default' : 'ghost'} size="icon" onClick={() => onVote('up')} aria-label="Good answer" aria-pressed={message.vote === 'up'}>
