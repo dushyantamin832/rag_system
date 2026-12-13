@@ -17,6 +17,7 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | B-09 | Frontend build | Dev inspector stamps attributes on every DOM node | `kimi-plugin-inspect-react` in `vite.config.ts` | Remove plugin |
 | B-10 | Logging | Debug leftovers in chat/upload logs | Stray `log.info` calls | Delete |
 | B-11 | Security | CORS `*` with credentials | Hardcoded in `main.py` | `CORS_ORIGINS` setting |
+| B-12 | Deploy | `deploy.sh` refuses to run without an OpenAI key | Stale OpenAI-first checks | Remove the checks |
 
 ## Deferred (design decisions, not scheduled)
 
@@ -40,3 +41,5 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | F-07 | Config | `test_enev` hostname mismatch | Corrected to `ollama:11434` |
 | F-08 | Frontend | Streaming endpoint unused | SSE consumed with blocking fallback |
 | F-09 | Docs | README said OpenAI | Rewritten, Ollama default |
+| F-10 | Docker | macOS `node_modules` copied over the Linux install in the frontend image | Added `frontend/.dockerignore` |
+| F-11 | Tooling | `make test` ran host Python | Runs inside `rag-backend` |

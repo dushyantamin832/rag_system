@@ -22,35 +22,35 @@ help:
 
 # Build all services
 build:
-	docker-compose build
+	docker compose build
 
 # Start services
 up:
-	docker-compose up -d
+	docker compose up -d
 
 # Stop services
 down:
-	docker-compose down
+	docker compose down
 
 # Restart services
 restart: down up
 
 # View logs
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 # Clean up
 clean:
-	docker-compose down -v --remove-orphans
+	docker compose down -v --remove-orphans
 	docker system prune -f
 
 # Run tests
 test:
-	cd backend && pytest -v
+	docker exec rag-backend python -m pytest app/tests -v
 
 # Development mode (with hot reload)
 dev:
-	docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 
 # Install dependencies locally
 install:
@@ -59,7 +59,7 @@ install:
 
 # Open shell in backend
 shell:
-	docker-compose exec backend /bin/bash
+	docker compose exec backend /bin/bash
 
 # View API docs
 docs:
@@ -73,7 +73,7 @@ health:
 # Reset database (WARNING: Deletes all data!)
 reset:
 	@echo "WARNING: This will delete all documents and embeddings!"
-	@read -p "Are you sure? [y/N] " confirm && [ $$confirm = y ] && docker-compose exec backend python -c "from app.services.vector_store import VectorStore; VectorStore().reset()" || echo "Cancelled"
+	@read -p "Are you sure? [y/N] " confirm && [ $$confirm = y ] && docker compose exec backend python -c "from app.services.vector_store import VectorStore; VectorStore().reset()" || echo "Cancelled"
 
 # Backup data
 backup:

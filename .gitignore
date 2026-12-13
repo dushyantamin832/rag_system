@@ -102,3 +102,6 @@ docker-compose.override.yml
 volumes/
 
 code_compare/
+# Local data and backups
+volumes/
+backups/
