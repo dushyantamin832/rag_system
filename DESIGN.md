@@ -15,7 +15,7 @@ VYAS "Highlighter" system. Chat is one quiet column; checking an answer against 
 **Inks** identify the passages of one answer, in order: yellow `#ffe45c`, mint `#b6f0c8`, pink `#ffc4d6`, blue `#bfe0ff`, orange `#ffd3a3`. Text on ink is always `#1d1d1b`, in both themes. Use them for nothing else except the VYAS wordmark and text selection.
 
 ## Type
-Atkinson Hyperlegible 400/700 for everything; Source Code Pro only for code. Both self-hosted. Passages are `text-lg leading-loose`; answer measure is at most 68ch.
+Atkinson Hyperlegible 400/700 for everything; Source Code Pro only for code. Both self-hosted. Passages are `leading-loose`; answer measure is at most 68ch.
 
 ## Layout
 - Header with a 3px ink rule: wordmark, Chat/Dashboard tabs, Documents, theme.
