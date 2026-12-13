@@ -6,18 +6,9 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 
 | ID | Area | Symptom | Root cause | Planned fix |
 |---|---|---|---|---|
-| B-01 | Upload | Crafted filename can write outside `uploads/` | `file.filename` used directly in the path | `Path(filename).name` |
-| B-02 | Upload | Files of any size accepted | `MAX_FILE_SIZE` never enforced | 413 over the limit |
-| B-03 | Metrics | Vote or judge refine deletes history older than 500 records | `_persist_ring` rewrites JSONL from the ring | Append-only patches, or full-file rewrite |
-| B-04 | Chat stream | Accuracy differs from `/chat` | Scores use 200-char previews, not full contexts | Pass full contexts internally |
-| B-05 | Logging | Traceback logged as `None` | `log.error(traceback.print_exc())` | `log.exception` |
-| B-06 | Chat API | `top_k` unbounded | No validation | `Field(ge=1, le=10)` |
-| B-07 | Docker | Production runs with `--reload` | Dockerfile CMD | Remove flag |
 | B-08 | Docker | `VITE_API_URL` env has no effect | Vite reads it at build time only | Pass as build arg |
 | B-09 | Frontend build | Dev inspector stamps attributes on every DOM node | `kimi-plugin-inspect-react` in `vite.config.ts` | Remove plugin |
-| B-10 | Logging | Debug leftovers in chat/upload logs | Stray `log.info` calls | Delete |
-| B-11 | Security | CORS `*` with credentials | Hardcoded in `main.py` | `CORS_ORIGINS` setting |
-| B-12 | Deploy | `deploy.sh` refuses to run without an OpenAI key | Stale OpenAI-first checks | Remove the checks |
+| B-16 | Frontend | SSE `error` event is swallowed, bubble stays empty | Thrown inside the malformed-chunk `catch` | Handle in the Phase 4 stream hook |
 
 ## Deferred (design decisions, not scheduled)
 
@@ -43,3 +34,17 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | F-09 | Docs | README said OpenAI | Rewritten, Ollama default |
 | F-10 | Docker | macOS `node_modules` copied over the Linux install in the frontend image | Added `frontend/.dockerignore` |
 | F-11 | Tooling | `make test` ran host Python | Runs inside `rag-backend` |
+| B-01 | Upload | Crafted filename can write outside `uploads/` | Basename only (2fadffa) |
+| B-02 | Upload | Files of any size accepted | 413 over `MAX_FILE_SIZE` (checked after multipart spooling) (2fadffa) |
+| B-03 | Metrics | Vote or judge refine deletes history older than 500 records | Append-only patch lines, merged on load (2fadffa) |
+| B-04 | Chat stream | Accuracy differs from `/chat` | Engine passes full contexts to the route (2fadffa) |
+| B-05 | Logging | Traceback logged as `None` | `log.exception` (2fadffa) |
+| B-06 | Chat API | `top_k` unbounded | `ge=1, le=10` (2fadffa) |
+| B-07 | Docker | Production runs with `--reload` | Flag removed (2fadffa) |
+| B-10 | Logging | Debug leftovers in chat/upload logs | Deleted (2fadffa) |
+| B-11 | Security | CORS `*` with credentials | `CORS_ORIGINS` setting (2fadffa) |
+| B-12 | Deploy | `deploy.sh` refuses to run without an OpenAI key | Checks removed, uses `docker compose` (2fadffa) |
+| B-13 | Ops | `make reset` left deleted text searchable | Also resets BM25 and restarts backend (2fadffa) |
+| B-14 | Docker | Both containers always reported unhealthy | Health checks no longer need `curl` or IPv6 (2fadffa) |
+| B-15 | Chat stream | LLM failure mid-stream crashed the response | Sends an SSE `error` event (2fadffa) |
+| B-17 | Ingestion | BM25-only results showed `{doc_id}_` filenames | Stores original name (re-upload older documents to refresh) (2fadffa) |
