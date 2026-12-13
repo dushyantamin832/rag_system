@@ -9,8 +9,8 @@ from pathlib import Path
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 
-from ..config import settings
-from ..common.logger import log
+from ..core.config import settings
+from ..core.logging import log
 
 class VectorStore:
     """ChromaDB-based vector store for document embeddings."""

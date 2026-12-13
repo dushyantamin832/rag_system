@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ..common.logger import log
+from ..core.logging import log
 from .query_prep import extract_exact_terms, tokenize
 
 try:
@@ -31,7 +31,7 @@ class HybridStore:
     """Mirrors Chroma doc membership with a sparse BM25 index."""
 
     def __init__(self, persist_path: Optional[str] = None, rrf_k: int = 60):
-        from ..config import settings  # local import to avoid cycles
+        from ..core.config import settings  # local import to avoid cycles
 
         base = Path(persist_path or settings.CHROMA_DB_PATH) / "bm25.pkl"
         self.persist_path = base

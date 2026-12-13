@@ -51,7 +51,7 @@ def test_chat_without_documents(monkeypatch):
     Hermetic: stubs retrieval to empty + chunk count to 0 so persisted
     volumes (which may hold docs) can't leak into the assertion.
     """
-    from ..main import rag_engine
+    from ..api.deps import rag_engine
 
     async def _empty_retrieve(query: str, top_k: int = 3):
         return []
@@ -83,7 +83,7 @@ def test_chat_without_documents(monkeypatch):
 
 def test_smalltalk_intent_includes_greeting_help():
     """Greeting+help must route to smalltalk (no retrieval, no refusal)."""
-    from ..main import rag_engine
+    from ..api.deps import rag_engine
 
     assert rag_engine._classify_intent("hi") == "smalltalk"
     assert rag_engine._classify_intent("hi i need help") == "smalltalk"

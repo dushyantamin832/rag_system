@@ -11,9 +11,9 @@ from langchain_openai import ChatOpenAI
 from langchain_community.chat_models import ChatOllama
 from langchain.schema import SystemMessage, HumanMessage, AIMessage
 
-from ..config import settings
+from ..core.config import settings
 from .vector_store import VectorStore
-from ..common.logger import log
+from ..core.logging import log
 import traceback
 
 @dataclass
@@ -29,17 +29,6 @@ class RAGEngine:
     def __init__(self, vector_store: VectorStore, hybrid_store=None):
         self.vector_store = vector_store
         self.sessions: Dict[str, List[ChatMessage]] = {}
-        # Hybrid BM25+RRF re-ranker (free/local). Lazy-init so unit tests
-        # without Chroma persistence still work; rebuild best-effort.
-        if hybrid_store is None:
-            try:
-                from .hybrid_store import HybridStore
-                hybrid_store = HybridStore()
-                if not hybrid_store.ids:
-                    hybrid_store.rebuild_from_vectors(vector_store)
-            except Exception as e:
-                log.error(f"HybridStore init failed, dense-only fallback: {e}")
-                hybrid_store = None
         self.hybrid_store = hybrid_store
         self._init_llm()
     
@@ -207,16 +196,14 @@ Never mention context, chunks, embeddings, or sources."""
         self, query: str, top_k: int
     ) -> List[Dict[str, Any]]:
         """Hybrid retrieve: RRF-fused dense+BM25, dense-only fallback."""
-        from ..config import settings as _settings
-
         if self.hybrid_store is not None:
             try:
                 return self.hybrid_store.hybrid_search(
                     query,
                     self.vector_store,
                     top_k=top_k,
-                    k_dense=_settings.RETRIEVAL_K,
-                    k_sparse=_settings.RETRIEVAL_K,
+                    k_dense=settings.RETRIEVAL_K,
+                    k_sparse=settings.RETRIEVAL_K,
                 )
             except Exception as e:
                 log.error(f"hybrid_search failed, dense fallback: {e}")

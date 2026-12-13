@@ -4,7 +4,7 @@ VYAS revamp. Tick a box when the work is verified. Bugs are tracked in [BUG.md](
 
 - [x] **Phase 0: Tracking**: `TASK.md`, `BUG.md`
 - [x] **Phase 1: Layout**: flatten `rag-system/` to root, docs into `docs/`, delete dead `app/` and `test_enev` (doc paths are rewritten in Phase 5)
-- [ ] **Phase 2: Backend structure**: `core/`, `api/`, `schemas/`; same API paths and response shapes
+- [x] **Phase 2: Backend structure**: `core/`, `api/`, `schemas/`; same API paths and response shapes
 - [ ] **Phase 3: Performance and bugs**: threadpool for blocking calls, cached listings, fix B-01…B-07, B-10, B-11
 - [ ] **Phase 4: UI revamp**: pick a direction from mockups, feature folders, fix B-08, B-09
 - [ ] **Phase 5: Docs**: README, `docs/`, `AGENTS.md`

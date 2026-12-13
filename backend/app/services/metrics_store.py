@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ..common.logger import log
+from ..core.logging import log
 
 
 def _default_path() -> Path:
