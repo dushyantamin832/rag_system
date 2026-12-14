@@ -57,11 +57,11 @@ Upload `sample-documents/company-handbook.md`, ask *"What are the company benefi
 │   ├── services/          # ingestion, retrieval, guardrails, scoring, metrics, RAG engine
 │   └── tests/
 ├── frontend/
-│   ├── src/app/           # App.tsx: header, routes (dashboard is lazy-loaded)
+│   ├── src/app/           # App.tsx shell (sidebar, routes; dashboard lazy-loaded), Sidebar, BookIntro
 │   ├── src/features/      # chat/, documents/, dashboard/
 │   ├── src/hooks/         # useChat, useDocuments, useTheme
 │   ├── src/lib/           # api, sse, format
-│   ├── src/styles/        # tokens, highlighter inks, self-hosted fonts
+│   ├── src/styles/        # tokens, loaders and intro keyframes, self-hosted Geist fonts
 │   └── tests/             # npm test
 ├── docs/                  # QUICKSTART, USER_GUIDE, TROUBLESHOOTING, ARCHITECTURE, REFERENCE
 ├── sample-documents/

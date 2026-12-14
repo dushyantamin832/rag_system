@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import type { ChatState } from '../../hooks/useChat'
 import type { DocumentsState } from '../../hooks/useDocuments'
-import DocumentsPanel from '../documents/DocumentsPanel'
 import MessageView from './MessageView'
 
 export default function ChatPage({ chat, docs }: { chat: ChatState; docs: DocumentsState }) {
@@ -37,18 +36,18 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
   }
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col" aria-label="Conversation">
+    <main className="grid min-h-0 lg:grid-cols-[1fr_minmax(0,calc(15/85*100%))]" aria-label="Conversation">
+      <div className="flex min-h-0 flex-col">
       <div ref={viewport} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite" aria-busy={isLoading}>
-        <div className="mx-auto max-w-3xl space-y-4 px-5 py-6">
+        <div className="mx-auto max-w-3xl space-y-5 px-6 py-10">
           {messages.length === 0 ? (
             <div className="space-y-2">
-              <h1 className="text-balance text-3xl font-bold">Ask your documents</h1>
-              <p className="max-w-[55ch] text-muted-foreground">Answers come only from what you upload.</p>
-              {docs.loaded && docs.documents.length === 0 && (
-                <div className="max-w-md pt-4">
-                  <DocumentsPanel {...docs} />
-                </div>
-              )}
+              <h1 className="text-balance text-3xl font-semibold">Ask your documents</h1>
+              <p className="max-w-[55ch] text-muted-foreground">
+                {docs.loaded && docs.documents.length === 0
+                  ? 'Upload a document from the left to get started. Answers come only from what you upload.'
+                  : 'Answers come only from what you upload, on models running on this machine.'}
+              </p>
             </div>
           ) : (
             messages.map((m) => <MessageView key={m.id} message={m} onVote={(value) => vote(m, value)} />)
@@ -56,7 +55,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
         </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-3xl px-5 pb-5">
+      <div className="relative mx-auto w-full max-w-3xl px-6 pb-6">
         {showJump && messages.length > 0 && (
           <Button variant="outline" size="sm" className="absolute -top-10 left-1/2 -translate-x-1/2 bg-background" onClick={() => scrollToBottom()}>
             <ArrowDown /> Latest
@@ -74,19 +73,22 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Ask your documents…"
             aria-label="Your question"
-            className="min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-4 py-3 placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 rounded-lg border bg-background px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           {isLoading ? (
             <Button type="button" variant="outline" className="h-auto px-5" onClick={stop}>
               <Square /> Stop
             </Button>
           ) : (
-            <Button type="submit" className="h-auto px-6" disabled={!draft.trim()}>
+            <Button type="submit" className="h-auto bg-foreground px-6 text-background hover:bg-foreground/90" disabled={!draft.trim()}>
               Send
             </Button>
           )}
         </form>
       </div>
+      </div>
+      {/* Right rail: deliberately empty on chat. */}
+      <div className="hidden border-l lg:block" />
     </main>
   )
 }

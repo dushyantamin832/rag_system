@@ -9,3 +9,4 @@ VYAS revamp. Tick a box when the work is verified. Bugs are tracked in [BUG.md](
 - [x] **Phase 4: UI revamp**: pick a direction from mockups, feature folders, fix B-08, B-09
 - [x] **Phase 5: Docs**: README, `docs/`, `AGENTS.md`, `DESIGN.md`
 - [x] **Phase 6: Admin review**: passages moved from chat to a per-request dashboard popup; draft kept across tabs
+- [x] **Phase 7: UI revamp (Annual report)**: 15/70/15 layout with navigation and documents in the left sidebar, Geist and one deep green, wave loader, shimmer placeholders, book-opening intro, dashboard filters and guardrail feed in the right rail

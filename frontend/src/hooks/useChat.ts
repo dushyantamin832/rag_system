@@ -49,6 +49,7 @@ export function useChat() {
       for await (const msg of readSse(res.body)) {
         if (msg.type === 'sources') {
           gotAny = true // passages are reviewed on the dashboard, not here
+          patch(id, { phase: 'write' })
         } else if (msg.type === 'content') {
           gotAny = true
           patch(id, (m) => ({ content: m.content + (msg.content ?? '') }))

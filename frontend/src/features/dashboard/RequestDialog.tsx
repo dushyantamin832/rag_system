@@ -45,7 +45,13 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
           </DialogHeader>
 
           <div className="min-h-0 space-y-4 overflow-y-auto pr-1" tabIndex={0} aria-label="Answer and passages">
-            {!current && <p className="text-muted-foreground">Loading…</p>}
+            {!current && (
+              <div className="space-y-2" aria-label="Loading">
+                <div className="h-4 w-full shimmer" />
+                <div className="h-4 w-11/12 shimmer" />
+                <div className="h-4 w-3/4 shimmer" />
+              </div>
+            )}
             {current && !current.detail && (
               <p role="alert" className="text-bad">
                 Could not load this request. Close and try again.
@@ -53,9 +59,9 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
             )}
             {current?.detail && (
               <>
-                <h3 className="font-bold">Answer</h3>
+                <h3 className="text-sm font-semibold">Answer</h3>
                 <AnswerText text={current.detail.answer} />
-                <h3 className="pt-2 font-bold">Passages used</h3>
+                <h3 className="pt-2 text-sm font-semibold">Passages used</h3>
                 {current.detail.sources?.length ? (
                   <PassageList sources={current.detail.sources} />
                 ) : (
@@ -68,7 +74,7 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
           </div>
 
           <div className="flex items-center gap-2 border-t pt-3">
-            <span className="mr-auto text-sm font-bold">Is the answer supported?</span>
+            <span className="mr-auto text-sm font-medium">Is the answer supported?</span>
             <Button variant={row.feedback === 'up' ? 'default' : 'outline'} onClick={() => onVote(row.id, row.feedback === 'up' ? 'clear' : 'up')} aria-pressed={row.feedback === 'up'}>
               <ThumbsUp /> Yes
             </Button>

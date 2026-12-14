@@ -5,11 +5,12 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
-        mono: ['"Source Code Pro"', 'ui-monospace', 'monospace'],
+        sans: ['Geist', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
         reader: "hsl(var(--reader))",
+        tint: "hsl(var(--tint))",
         good: "hsl(var(--good))",
         bad: "hsl(var(--bad))",
         border: "hsl(var(--border))",

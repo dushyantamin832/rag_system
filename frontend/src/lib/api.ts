@@ -12,6 +12,8 @@ export interface Message {
   role: 'user' | 'assistant'
   content: string
   streaming?: boolean
+  /** While streaming with no text yet: searching documents, then writing. */
+  phase?: 'write'
   failed?: boolean
   accuracy_pct?: number | null
   request_id?: string

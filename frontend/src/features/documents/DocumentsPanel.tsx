@@ -1,106 +1,110 @@
-import { AlertCircle, CheckCircle2, Loader2, Trash2, Upload } from 'lucide-react'
+import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Button } from '../../components/ui/button'
-import { Progress } from '../../components/ui/progress'
 import type { DocumentsState } from '../../hooks/useDocuments'
-import { formatBytes } from '../../lib/format'
 
 const ALLOWED = ['.pdf', '.docx', '.txt', '.md']
 
-export default function DocumentsPanel({ documents, stats, isUploading, upload, remove }: DocumentsState) {
-  const [file, setFile] = useState<File | null>(null)
+/** The document library as a ruled, numbered list, with drop-to-upload. */
+export default function DocumentsPanel({ documents, stats, loaded, isUploading, upload, remove }: DocumentsState) {
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const pick = (next: File | undefined) => {
-    if (!next) return
-    const ext = next.name.slice(next.name.lastIndexOf('.')).toLowerCase()
-    if (ALLOWED.includes(ext)) setFile(next)
-    else toast.error(`${next.name} is not supported. Choose ${ALLOWED.join(', ')}.`)
-  }
-
-  const submit = async () => {
-    if (file && (await upload(file))) setFile(null)
+  const send = (file: File | undefined) => {
+    if (!file) return
+    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
+    if (ALLOWED.includes(ext)) upload(file)
+    else toast.error(`${file.name} is not supported. Choose ${ALLOWED.join(', ')}.`)
   }
 
   return (
-    <div className="space-y-5">
+    <div
+      className={`flex min-h-0 flex-1 flex-col gap-3 rounded-md transition-colors ${dragging ? 'bg-tint' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        send(e.dataTransfer.files[0])
+      }}
+    >
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Documents</h2>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">{loaded ? documents.length : ''}</span>
+      </div>
       <input
         ref={inputRef}
         type="file"
         className="hidden"
         accept={ALLOWED.join(',')}
         onChange={(e) => {
-          pick(e.target.files?.[0])
+          send(e.target.files?.[0])
           e.target.value = ''
         }}
       />
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragging(false)
-          pick(e.dataTransfer.files[0])
-        }}
-        className={`w-full rounded-lg border-2 border-dashed border-foreground/40 p-6 text-center hover:border-foreground ${dragging ? 'bg-muted' : ''}`}
+        disabled={isUploading}
+        className="flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
       >
-        <Upload className="mx-auto mb-2 h-6 w-6" aria-hidden />
-        <span className="block break-words font-bold">{file ? file.name : 'Drop a file or click to choose'}</span>
-        <span className="block text-sm text-muted-foreground">PDF, DOCX, TXT or MD</span>
-      </button>
-      <Button className="w-full" disabled={!file || isUploading} onClick={submit}>
-        {isUploading && <Loader2 className="animate-spin" />}
+        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
         {isUploading ? 'Uploading…' : 'Upload document'}
-      </Button>
+      </button>
+      <p className="text-xs text-muted-foreground">PDF, DOCX, TXT or MD. Or drop a file here.</p>
 
-      {documents.length === 0 ? (
-        <p className="text-muted-foreground">No documents yet. Upload one to start asking questions.</p>
-      ) : (
-        <ul className="divide-y">
-          {documents.map((doc) => (
-            <li key={doc.id} className="flex items-start gap-3 py-3">
-              {doc.status === 'processing' ? (
-                <Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin" aria-hidden />
-              ) : doc.status === 'failed' ? (
-                <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-bad" aria-hidden />
-              ) : (
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-good" aria-hidden />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="break-words font-bold">{doc.filename}</p>
-                {doc.status === 'processing' ? (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      {doc.stage ?? 'Processing…'} {doc.progress != null && `${Math.round(doc.progress)}%`}
-                    </p>
-                    <Progress value={doc.progress ?? 0} className="mt-1" aria-label={`Processing ${doc.filename}`} />
-                  </>
-                ) : doc.status === 'failed' ? (
-                  <p className="text-sm text-bad">Failed. {doc.error}</p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Ready · {doc.chunk_count} passages · {new Date(doc.upload_date).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => remove(doc)} aria-label={`Delete ${doc.filename}`}>
-                <Trash2 />
-              </Button>
+      <ol className="min-h-0 flex-1 overflow-y-auto">
+        {!loaded &&
+          [0, 1, 2].map((i) => (
+            <li key={i} className="space-y-1.5 border-t py-3">
+              <div className="h-3.5 w-4/5 shimmer" />
+              <div className="h-3 w-1/2 shimmer" />
             </li>
           ))}
-        </ul>
-      )}
-
+        {loaded && documents.length === 0 && <li className="border-t py-3 text-sm text-muted-foreground">No documents yet.</li>}
+        {documents.map((doc, i) => (
+          <li key={doc.id} className="group relative border-t py-3 pr-7">
+            <p className="flex gap-2 text-sm font-medium">
+              <span className="font-mono text-xs leading-5 text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+              <span className="min-w-0 break-words">{doc.filename}</span>
+            </p>
+            <div className="pl-7 text-xs text-muted-foreground">
+              {doc.status === 'processing' ? (
+                <>
+                  <p>
+                    {doc.stage ?? 'Processing…'} · {Math.round(doc.progress ?? 0)}%
+                  </p>
+                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(doc.progress ?? 0)} aria-label={`Processing ${doc.filename}`}>
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${doc.progress ?? 0}%` }} />
+                  </div>
+                </>
+              ) : doc.status === 'failed' ? (
+                <p className="flex items-start gap-1 text-bad">
+                  <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden /> Failed. {doc.error}
+                </p>
+              ) : (
+                <p className="tabular-nums" title={`Added ${new Date(doc.upload_date).toLocaleString()}`}>
+                  {doc.chunk_count} passages
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => remove(doc)}
+              className="absolute right-0 top-2.5 rounded p-1 text-muted-foreground opacity-0 hover:bg-accent hover:text-bad focus:opacity-100 group-hover:opacity-100"
+              aria-label={`Delete ${doc.filename}`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+      </ol>
       {stats && (
-        <p className="text-sm tabular-nums text-muted-foreground">
-          {stats.documents} {stats.documents === 1 ? 'document' : 'documents'} · {stats.chunks} passages · {formatBytes(stats.storage_size)} index
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {stats.chunks} passages indexed
         </p>
       )}
     </div>

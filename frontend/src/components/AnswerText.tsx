@@ -8,7 +8,7 @@ export default function AnswerText({ text }: { text: string }) {
         {part.text}
       </pre>
     ) : (
-      <p key={i} className="max-w-[68ch] whitespace-pre-wrap break-words">
+      <p key={i} className="max-w-[68ch] whitespace-pre-wrap break-words text-base leading-[1.7] text-foreground/90">
         {part.text}
       </p>
     ),

@@ -48,8 +48,3 @@ export function reflow(text: string): string {
       return out ? `${out}${wrapped ? ' ' : '\n'}${line}` : line
     }, '')
 }
-
-/** Highlighter ink for the n-th source of an answer (defined in styles/index.css). */
-// Written out in full: Tailwind drops class names it can't find literally in source.
-const INKS = ['ink-0', 'ink-1', 'ink-2', 'ink-3', 'ink-4']
-export const inkClass = (n: number) => INKS[n % INKS.length]

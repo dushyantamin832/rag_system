@@ -23,14 +23,16 @@
 2. Upload at least one document (see below) — VYAS only answers from uploaded documents.
 3. Type a question in the chat box and press Enter.
 
+While VYAS works, a moving wave shows it is searching your documents, then writing the answer. Anything you type but don't send stays in the box when you visit the dashboard and come back.
+
 That's it. No account, no setup, no API keys.
 
 ## Uploading documents
 
-1. Click **Documents** in the header (on first use the upload box is also shown on the chat page).
-2. Drop a file on the upload box or click it: **PDF, DOCX, TXT, or MD** (max **50MB**).
-3. Click **Upload document**. A progress bar shows each stage: uploading → extracting text → embedding → ready.
-4. The document appears in the list with **Ready** and its passage count.
+1. Documents live in the left sidebar (on a phone, open it with the menu button at the top left).
+2. Click **Upload document** or drop a file anywhere on the documents list: **PDF, DOCX, TXT, or MD** (max **50MB**).
+3. A progress bar under the file shows each stage: uploading → extracting text → embedding → ready.
+4. The document appears in the numbered list with its passage count. Hover a document to delete it.
 
 Tips for best results:
 
@@ -84,14 +86,14 @@ Every decline is logged on the dashboard with its reason — nothing is silently
 
 ## The dashboard
 
-Open it via the **Dashboard** tab in the header, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
+Open it via **Dashboard** in the left sidebar, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
 
 - **"How to read this page" strip** — the 30-second plain-language summary. Start here.
 - **KPI cards** — average groundedness, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
 - **Grounded % over time** — hourly groundedness trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
 - **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
 - **View** on a request — opens the full answer and the passages it was built from, so you can check whether it is supported, then mark **Yes** or **No**. Requests made before passages were saved, refusals and blocked questions show none.
-- **Requests table** — every question and reply, newest first, with the per-reply grounded score and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **filter bar** (text, safety, reason, minimum grounded score, vote) to narrow down; **Reset filters** clears them.
+- **Requests table** — every question and reply, newest first, with the per-reply grounded score and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **Filters** in the right-hand column (above the table on small screens): text, safety, reason, minimum grounded score, vote. **Reset** clears them. The **Guardrail feed** under the filters lists the latest blocked questions.
 - **Reset dashboard** (top of the page) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
 
 ## Voting on answers
@@ -106,7 +108,7 @@ Votes don't change live answers today — they are the quality record the team u
 
 ## Dark mode
 
-The sun/moon button in the header switches light and dark. Your choice is remembered and shared across chat and dashboard.
+The sun/moon button at the bottom of the sidebar switches light and dark. Your choice is remembered and shared across chat and dashboard.
 
 ## Your data and privacy
 

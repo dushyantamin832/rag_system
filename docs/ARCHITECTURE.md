@@ -89,7 +89,7 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 - Source attribution visualization
 
 **Key Components:**
-- `app/App.tsx`: header, routes, shared chat and document state
+- `app/App.tsx`: three-column shell (sidebar, work area, right rail), routes, shared chat and document state; `app/Sidebar.tsx` navigation and documents; `app/BookIntro.tsx` first-load intro
 - `features/chat`: the conversation (no passages)
 - `features/documents`: upload, progress, delete
 - `features/dashboard`: KPIs, graphs, request table, per-request dialog with passages (`GET /metrics/requests/{id}`), vote + reset (lazy chunk)
