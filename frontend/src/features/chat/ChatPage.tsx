@@ -133,6 +133,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Ask your documents…"
+              maxLength={2000}
               aria-label="Your question"
               className="min-w-0 flex-1 bg-transparent py-2 placeholder:text-muted-foreground focus:outline-none"
             />

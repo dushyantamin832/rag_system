@@ -56,3 +56,11 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 | B-20 | Sources | Passages cut at 200 characters, so answers could not be checked | Full passage sent in `content_preview` (unredacted, as previews already were) |
 | B-21 | Copy | "100% accurate" claimed more than the score measures | Chat label now says "grounded" |
 | B-22 | Chat | Unsent message lost when visiting the dashboard | Draft held in `useChat` |
+| B-24 | Guardrails | "Who are you" style questions reached the model, which named itself (Phi, Microsoft) | Identity questions get a fixed VYAS answer at the input gate; the system prompt forbids naming the model; an output guard replaces any self-description |
+| B-25 | Guardrails | No check on what the model said: self-description, prompt echoes and secrets went straight to the user and into chat memory | Output guard on both chat routes; streaming holds back 80 characters so secrets are masked before sending, and a `replace` event swaps out a blocked answer |
+| B-26 | Guardrails | Disguised attacks passed: full-width letters, zero-width characters, s p a c e d words, "act as", "repeat everything above", "what are your instructions" | Text normalised before checks (NFKC, invisible characters removed, spaced letters joined); more injection patterns |
+| B-27 | Guardrails | Document excerpts were sent with system-prompt authority, so a hostile line in a PDF read like a rule | Excerpts fenced in `<documents>` in the user turn, marked as untrusted data; fence tags stripped from the text |
+| B-28 | Guardrails | Greetings ("hi", "thanks") were blocked as off-topic, and when allowed the model answered them freely | Greetings exempt from the off-topic check and answered with fixed replies (no model call) |
+| B-29 | Guardrails | Rate limit keyed only on session id, so a new chat reset it | Second limit per client address (60 a minute) |
+| B-30 | API | No length limit on questions or session ids; error responses included internal exception text | `query` 1–2000 characters, `session_id` 128 safe characters; generic error message, details only in the log |
+| B-31 | Guardrails | Toxic-word check matched inside other words ("dumbbell") | Whole-word match |

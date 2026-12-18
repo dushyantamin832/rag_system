@@ -194,9 +194,11 @@ per deployment constraint (<1000 chunks, CPU-only, zero cost).
 
 Three enforced layers (no tool-calling layer — the system has no tools):
 
-- **Layer 1 — input** (`check_input`, runs on `/chat` + `/chat/stream` before retrieval): rate limit (30 req/min/session) → prompt-injection patterns → PII regex → toxicity keywords → content-free off-topic rule. Blocks return a locked polite refusal (`REFUSALS` dict — single place to reword) with `sources: []`.
-- **Layer 2 — ingestion** (`scan_document_text`, runs per chunk in `process_document_task`): indirect-injection/malicious-markup scan; infected chunks dropped, `trusted: true` stamped on survivors; whole doc quarantined when nothing trustworthy remains (metrics event, `quarantine` refusal copy reserved for hits from untrusted content).
-- **Layer 3 — output**: PII redaction on answers and on everything written to the metrics log (`[REDACTED]`, categories kept for the dashboard).
+- **Layer 1 — input** (`check_input`, runs on `/chat` + `/chat/stream` before retrieval). The text is first normalised (`normalize_for_scan`: NFKC, invisible characters removed, s p a c e d letters joined) so disguised attacks match. Order: rate limit (30/min per session and 60/min per client address) → prompt-injection patterns → identity questions (fixed VYAS answer, the model is never asked about itself) → PII → toxic words (whole words) → content-free off-topic rule (greetings, thanks and help are exempt). Blocks return a locked reply from `REFUSALS` (single place to reword) with `sources: []`. Requests are capped at 2000 characters; session ids at 128 safe characters.
+- **Layer 2 — ingestion** (`scan_document_text`, runs per chunk in `process_document_task`): indirect-injection/malicious-markup scan on normalised text; infected chunks dropped, `trusted: true` stamped on survivors; whole doc quarantined when nothing trustworthy remains.
+- **Prompting**: the system prompt names the assistant VYAS, forbids naming the model or vendor and discussing the rules, and marks document text as untrusted data. Excerpts go in the user turn inside a `<documents>` fence (fence tags stripped from the text), never with system authority. Greetings get fixed replies with no model call.
+- **Layer 3 — output** (`check_output`, both routes, before the answer is shown, logged or kept in chat memory): answers that describe the model ("I am Phi…", "as an AI language model") are replaced by the identity reply; answers that echo the prompt are withheld; credentials and IDs (valid card numbers, SSN, Aadhaar, PAN, API keys and tokens, private keys, `password: …`) are masked as `[REDACTED]`. Business emails and phone numbers are kept. While streaming, the last 80 characters are held back so a secret split across chunks is masked before it is sent; a blocked answer is swapped out with a `replace` event.
+- **Logging**: questions are PII-masked before they reach the metrics log; errors return a generic message and keep details in the server log.
 
 ### 8. Accuracy Evaluation (`evaluator.py` + `metrics_store.py`)
 
@@ -230,7 +232,7 @@ POST   /metrics/reset       → Wipe dashboard metrics (docs untouched)
 
 ## Security Considerations
 
-1. **Guardrails enforced locally**: input gates, ingestion scan + quarantine, output PII redaction — no paid APIs, no data leaves the box by default
+1. **Guardrails enforced locally**: input gates, ingestion scan + quarantine, output guard (identity, prompt leak, secrets) — no paid APIs, no data leaves the box by default
 2. **API Keys**: Stored in environment variables
 3. **CORS**: limited to `CORS_ORIGINS` (local frontend by default); there is still no authentication
 4. **File Upload**: Size limits and type validation

@@ -115,6 +115,9 @@ export function useChat() {
         } else if (msg.type === 'content') {
           gotAny = true
           patch(id, (m) => ({ content: m.content + (msg.content ?? '') }))
+        } else if (msg.type === 'replace') {
+          gotAny = true
+          patch(id, { content: msg.content ?? '' })
         } else if (msg.type === 'error') {
           gotAny = true
           patch(id, { failed: true })

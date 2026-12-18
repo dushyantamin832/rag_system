@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from ...core.logging import log
 from ...schemas.chat import ChatRequest, ChatResponse
@@ -13,8 +13,13 @@ from ..deps import metrics, rag_engine
 router = APIRouter()
 
 
+def _client(http: Request) -> str:
+    """Caller address for rate limiting (the direct peer; no proxy headers are trusted)."""
+    return http.client.host if http.client else ""
+
+
 @router.post("/chat", response_model=ChatResponse, tags=["Chat"])
-async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
+async def chat(request: ChatRequest, background_tasks: BackgroundTasks, http: Request):
     """
     Chat with the RAG system.
     Retrieves relevant documents and generates an answer.
@@ -27,7 +32,8 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         session_id = request.session_id or str(uuid.uuid4())
 
         # Layer 1: input guardrails (rate → injection → pii → toxic → off-topic)
-        guard = check_input(request.query, session_id)
+        guard = check_input(request.query, session_id, _client(http),
+                            smalltalk=rag_engine._classify_intent(request.query) == "smalltalk")
         if guard.action == "block":
             entry = metrics.record({
                 "session_id": session_id,
@@ -75,11 +81,13 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
             "latency_ms": int(processing_time * 1000),
         })
         # Async local-LLM judge refines the record without blocking chat
-        background_tasks.add_task(
-            _judge_and_refine,
-            entry["id"], request.query,
-            "\n---\n".join(contexts)[:2500], result["answer"],
-        )
+        # (only when passages were used; greetings and refusals have nothing to judge).
+        if contexts:
+            background_tasks.add_task(
+                _judge_and_refine,
+                entry["id"], request.query,
+                "\n---\n".join(contexts)[:2500], result["answer"],
+            )
 
         return ChatResponse(
             answer=result["answer"],
@@ -91,8 +99,9 @@ async def chat(request: ChatRequest, background_tasks: BackgroundTasks):
         )
 
     except Exception as e:
-        log.error(e)
-        raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
+        log.exception(f"chat failed: {e}")
+        # Details stay in the server log; the client never sees paths, models or stack traces.
+        raise HTTPException(status_code=500, detail="Chat failed. Please try again.")
 
 
 async def _judge_and_refine(request_id: str, query: str,
@@ -114,7 +123,7 @@ async def _judge_and_refine(request_id: str, query: str,
 
 
 @router.post("/chat/stream", tags=["Chat"])
-async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
+async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks, http: Request):
     """
     Stream chat responses from the RAG system.
     """
@@ -127,7 +136,8 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
     session_id = request.session_id or str(uuid.uuid4())
 
     # Layer 1 input gate applies to streaming too
-    guard = check_input(request.query, session_id)
+    guard = check_input(request.query, session_id, _client(http),
+                            smalltalk=rag_engine._classify_intent(request.query) == "smalltalk")
 
     async def generate():
         if guard.action == "block":
@@ -164,6 +174,8 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
                         sources = msg.get("sources", [])
                     elif msg.get("type") == "content":
                         parts.append(msg.get("content", ""))
+                    elif msg.get("type") == "replace":  # output guard rewrote the answer
+                        parts = [msg.get("content", "")]
                 except Exception:
                     pass
                 yield f"data: {chunk}\n\n"
@@ -190,10 +202,11 @@ async def chat_stream(request: ChatRequest, background_tasks: BackgroundTasks):
             "accuracy_pct": accuracy,
             "latency_ms": int((_time.time() - t0) * 1000),
         })
-        background_tasks.add_task(
-            _judge_and_refine, entry["id"], request.query,
-            "\n---\n".join(contexts)[:2500], answer,
-        )
+        if contexts:
+            background_tasks.add_task(
+                _judge_and_refine, entry["id"], request.query,
+                "\n---\n".join(contexts)[:2500], answer,
+            )
         yield f"data: {_json.dumps({'type': 'done', 'accuracy_pct': accuracy, 'request_id': entry['id']})}\n\n"
         yield "data: [DONE]\n\n"
 

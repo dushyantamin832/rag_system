@@ -1,7 +1,8 @@
 import type { Source } from './api'
 
 export interface SseMessage {
-  type: 'sources' | 'content' | 'done' | 'error'
+  /** `replace`: the server's safety check rewrote the answer; show this text instead. */
+  type: 'sources' | 'content' | 'replace' | 'done' | 'error'
   sources?: Source[]
   content?: string
   accuracy_pct?: number | null

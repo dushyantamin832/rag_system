@@ -89,6 +89,8 @@ VYAS refuses rather than guesses. You'll see one of these six messages:
 | *"I'm not the right assistant for that one — happy to help with anything else instead."* | Off-topic for this system. | Ask something related to your documents. |
 | *"Let's keep this professional…"* | Abusive language detected. | Rephrase politely. |
 | *"I found related material, but it's flagged as unverified…"* | Matching content exists but failed the safety scan. | Ask an admin to review it in the dashboard. |
+| *"I'm VYAS, a knowledge navigator…"* | You asked about the assistant itself (who or what it is, which model). VYAS never names the model or vendor behind it. | Ask about your documents. |
+| *"I can't share that answer…"* | The answer would have repeated VYAS's internal instructions, so it was withheld. | Ask about your documents. |
 
 Every decline is logged on the dashboard with its reason — nothing is silently dropped.
 
