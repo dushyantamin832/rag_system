@@ -36,12 +36,25 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
   return (
     <Dialog open={!!row} onOpenChange={(open) => !open && onClose()}>
       {row && (
-        <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-3xl">
+        <DialogContent className="flex max-h-[85dvh] flex-col rounded-2xl sm:max-w-3xl">
           <DialogHeader className="pr-8 text-left">
             <DialogTitle className="break-words text-xl leading-tight">{row.query}</DialogTitle>
             <DialogDescription>
               {new Date(row.ts).toLocaleString()} · {pct(row.accuracy_pct)} grounded
             </DialogDescription>
+            <dl className="flex flex-wrap gap-1.5 pt-1 text-xs tabular-nums">
+              {[
+                ['Faith / Rel / Prec', `${pct(row.faithfulness_pct)} / ${pct(row.relevancy_pct)} / ${pct(row.precision_pct)}`],
+                ['Judge', row.judge_faithfulness != null ? `${row.judge_faithfulness.toFixed(0)} / ${(row.judge_relevancy ?? 0).toFixed(0)}` : 'pending…'],
+                ['Safety', row.guardrail_action === 'block' ? `blocked: ${row.guardrail_category}` : 'allowed'],
+                ['Speed', row.latency_ms != null ? `${row.latency_ms}ms` : '—'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex gap-1 rounded-md border px-2 py-1">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </DialogHeader>
 
           <div className="min-h-0 space-y-4 overflow-y-auto pr-1" tabIndex={0} aria-label="Answer and passages">

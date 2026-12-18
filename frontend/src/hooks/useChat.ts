@@ -92,7 +92,13 @@ export function useChat() {
     else toast.error('Could not save your vote. Try again.')
   }
 
-  return { messages, isLoading, draft, setDraft, send, stop: () => abortRef.current?.abort(), vote }
+  /** Start over: stops any answer in progress and empties the conversation (the draft stays). */
+  const clear = () => {
+    abortRef.current?.abort()
+    setMessages([])
+  }
+
+  return { messages, isLoading, draft, setDraft, send, stop: () => abortRef.current?.abort(), vote, clear }
 }
 
 export type ChatState = ReturnType<typeof useChat>

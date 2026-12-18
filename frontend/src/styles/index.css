@@ -32,61 +32,63 @@
 @tailwind utilities;
 
 @layer base {
-  /* Annual report: white stock, graphite ink, one deep green. */
+  /* Workspace: white paper, near-black ink, a cream band for headline numbers. */
   :root {
     --background: 0 0% 100%;
-    --foreground: 213 13% 14%;
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 213 13% 14%;
+    --card-foreground: 240 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 213 13% 14%;
-    --primary: 165 76% 24%;
+    --popover-foreground: 240 6% 10%;
+    --primary: 240 6% 10%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 11% 96%;
-    --secondary-foreground: 213 13% 14%;
-    --muted: 210 11% 96%;
-    --muted-foreground: 212 8% 40%;
-    --accent: 210 11% 95%;
-    --accent-foreground: 213 13% 14%;
-    --destructive: 0 72% 42%;
+    --secondary: 60 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 60 5% 96%;
+    --muted-foreground: 240 4% 42%;
+    --accent: 60 5% 95%;
+    --accent-foreground: 240 6% 10%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 210 14% 89%;
-    --input: 210 12% 82%;
-    --ring: 165 76% 24%;
-    --radius: 0.5rem;
-    --reader: 210 17% 98%;
-    --tint: 160 40% 94%;
-    --good: 165 76% 24%;
-    --bad: 0 72% 42%;
-    --chart-2: hsl(212 8% 55%);
+    --border: 240 6% 90%;
+    --input: 240 5% 84%;
+    --ring: 240 6% 10%;
+    --radius: 0.75rem;
+    --reader: 60 9% 98%;
+    --band: 66 22% 92%;
+    --tint: 60 5% 94%;
+    --good: 152 60% 30%;
+    --bad: 0 72% 45%;
+    --chart-2: hsl(240 4% 60%);
     color-scheme: light;
   }
 
   .dark {
-    --background: 216 12% 8%;
-    --foreground: 210 14% 92%;
-    --card: 216 11% 11%;
-    --card-foreground: 210 14% 92%;
-    --popover: 216 11% 11%;
-    --popover-foreground: 210 14% 92%;
-    --primary: 160 56% 46%;
-    --primary-foreground: 216 12% 8%;
-    --secondary: 216 10% 15%;
-    --secondary-foreground: 210 14% 92%;
-    --muted: 216 10% 15%;
-    --muted-foreground: 212 9% 64%;
-    --accent: 216 10% 16%;
-    --accent-foreground: 210 14% 92%;
+    --background: 240 6% 7%;
+    --foreground: 60 9% 94%;
+    --card: 240 5% 10%;
+    --card-foreground: 60 9% 94%;
+    --popover: 240 5% 10%;
+    --popover-foreground: 60 9% 94%;
+    --primary: 60 9% 94%;
+    --primary-foreground: 240 6% 8%;
+    --secondary: 240 4% 14%;
+    --secondary-foreground: 60 9% 94%;
+    --muted: 240 4% 14%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 240 4% 15%;
+    --accent-foreground: 60 9% 94%;
     --destructive: 0 70% 58%;
     --destructive-foreground: 0 0% 100%;
-    --border: 216 9% 20%;
-    --input: 216 8% 30%;
-    --ring: 160 56% 46%;
-    --reader: 216 12% 7%;
-    --tint: 162 30% 15%;
-    --good: 160 56% 52%;
+    --border: 240 4% 18%;
+    --input: 240 4% 28%;
+    --ring: 60 9% 94%;
+    --reader: 240 6% 8%;
+    --band: 70 8% 13%;
+    --tint: 240 4% 16%;
+    --good: 152 50% 52%;
     --bad: 0 75% 66%;
-    --chart-2: hsl(212 9% 58%);
+    --chart-2: hsl(240 5% 55%);
     color-scheme: dark;
   }
 
@@ -120,6 +122,19 @@
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
   }
+  /* Every clickable thing answers a press. */
+  .press {
+    @apply cursor-pointer transition-[transform,background-color,color,box-shadow,opacity] duration-200 active:scale-[0.96];
+  }
+  /* Diagonal hatching, used for bars that need attention. */
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / 0.55) 0 1.5px, transparent 1.5px 6px);
+  }
+  /* Staggered entrance: set --i on each item. */
+  .enter {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(min(var(--i, 0), 10) * 45ms);
+  }
 }
 
 @keyframes shimmer {
@@ -141,6 +156,24 @@
 @keyframes open-right {
   50% { box-shadow: inset 120px 0 160px rgb(0 0 0 / 0.16); }
   to { transform: rotateY(180deg); box-shadow: inset 0 0 0 rgb(0 0 0 / 0); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+@keyframes spin-once {
+  to { transform: rotate(360deg); }
+}
+@keyframes tick-on {
+  from { opacity: 0.15; }
+}
+@keyframes ring-pulse {
+  0% { box-shadow: 0 0 0 0 hsl(var(--foreground) / 0.25); }
+  100% { box-shadow: 0 0 0 12px hsl(var(--foreground) / 0); }
 }
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px) scale(0.995); }

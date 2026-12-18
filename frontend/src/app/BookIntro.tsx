@@ -5,7 +5,7 @@ const KEY = 'vyas-intro-seen'
 function Cover() {
   return (
     <div className="flex h-dvh w-screen flex-col items-center justify-center gap-3 bg-background">
-      <span className="h-px w-16 bg-primary" />
+      <span className="h-1 w-12 rounded-full bg-foreground" />
       <p className="text-5xl font-semibold tracking-[-0.03em]">VYAS</p>
       <p className="text-sm uppercase tracking-[0.2em] text-muted-foreground">A Knowledge Navigator</p>
     </div>

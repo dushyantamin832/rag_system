@@ -9,18 +9,14 @@ interface Props {
 }
 
 const vote = (on: boolean) =>
-  `rounded-md p-1.5 transition-colors ${on ? 'bg-tint text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`
+  `press grid size-8 place-items-center rounded-lg ${on ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`
 
 export default function MessageView({ message, onVote }: Props) {
   if (message.role === 'user') {
-    return (
-      <h2 className="whitespace-pre-wrap break-words border-t pt-8 text-xl font-semibold first:border-t-0 first:pt-0">
-        {message.content}
-      </h2>
-    )
+    return <h2 className="enter whitespace-pre-wrap break-words pt-2 text-xl font-semibold">{message.content}</h2>
   }
   return (
-    <article className="space-y-3 animate-[rise_.4s_ease-out_both]">
+    <article className="enter space-y-4 rounded-2xl border bg-card p-5">
       {message.streaming && !message.content ? (
         <WaveLoader label={message.phase === 'write' ? 'Writing the answer…' : 'Searching your documents…'} />
       ) : (
@@ -28,25 +24,25 @@ export default function MessageView({ message, onVote }: Props) {
       )}
       {message.failed && (
         <p role="alert" className="flex items-start gap-2 text-sm text-bad">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           VYAS couldn’t finish this answer. Check that the backend and model are running, then ask again.
         </p>
       )}
       {!message.streaming && message.request_id && (
-        <div className="flex items-center gap-1 text-sm">
+        <div className="flex items-center gap-1 border-t pt-3 text-sm">
           {message.accuracy_pct != null && (
             <span
-              className="mr-2 rounded-full bg-tint px-2.5 py-0.5 text-xs font-medium tabular-nums text-primary"
+              className="mr-auto animate-in fade-in zoom-in-95 rounded-full bg-good/10 px-2.5 py-1 text-xs font-medium tabular-nums text-good"
               title="How closely the answer matches the retrieved passages"
             >
               {message.accuracy_pct.toFixed(0)}% grounded
             </span>
           )}
           <button type="button" className={vote(message.vote === 'up')} onClick={() => onVote('up')} aria-label="Good answer" aria-pressed={message.vote === 'up'}>
-            <ThumbsUp className="h-4 w-4" />
+            <ThumbsUp key={String(message.vote === 'up')} className={`size-4 ${message.vote === 'up' ? 'animate-[pop_.35s_ease-out]' : ''}`} />
           </button>
           <button type="button" className={vote(message.vote === 'down')} onClick={() => onVote('down')} aria-label="Poor answer" aria-pressed={message.vote === 'down'}>
-            <ThumbsDown className="h-4 w-4" />
+            <ThumbsDown key={String(message.vote === 'down')} className={`size-4 ${message.vote === 'down' ? 'animate-[pop_.35s_ease-out]' : ''}`} />
           </button>
         </div>
       )}

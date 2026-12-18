@@ -1,4 +1,4 @@
-import { ArrowDown, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileText, Layers, Plus, ShieldCheck, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import type { ChatState } from '../../hooks/useChat'
@@ -6,7 +6,7 @@ import type { DocumentsState } from '../../hooks/useDocuments'
 import MessageView from './MessageView'
 
 export default function ChatPage({ chat, docs }: { chat: ChatState; docs: DocumentsState }) {
-  const { messages, isLoading, draft, setDraft, send, stop, vote } = chat
+  const { messages, isLoading, draft, setDraft, send, stop, vote, clear } = chat
   const [showJump, setShowJump] = useState(false)
   const viewport = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
@@ -35,57 +35,84 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
     send(query)
   }
 
+  const ready = docs.documents.filter((d) => d.status !== 'processing' && d.status !== 'failed').length
+  const facts = [
+    { icon: FileText, value: docs.loaded ? String(ready) : '–', label: ready === 1 ? 'document ready' : 'documents ready' },
+    { icon: Layers, value: docs.stats ? String(docs.stats.chunks) : '–', label: 'passages indexed' },
+    { icon: ShieldCheck, value: 'Local', label: 'models on this machine' },
+  ]
+
   return (
     <main className="grid min-h-0 lg:grid-cols-[1fr_minmax(0,calc(15/85*100%))]" aria-label="Conversation">
       <div className="flex min-h-0 flex-col">
-      <div ref={viewport} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite" aria-busy={isLoading}>
-        <div className="mx-auto max-w-3xl space-y-5 px-6 py-10">
-          {messages.length === 0 ? (
-            <div className="space-y-2">
-              <h1 className="text-balance text-3xl font-semibold">Ask your documents</h1>
-              <p className="max-w-[55ch] text-muted-foreground">
-                {docs.loaded && docs.documents.length === 0
-                  ? 'Upload a document from the left to get started. Answers come only from what you upload.'
-                  : 'Answers come only from what you upload, on models running on this machine.'}
-              </p>
-            </div>
-          ) : (
-            messages.map((m) => <MessageView key={m.id} message={m} onVote={(value) => vote(m, value)} />)
-          )}
-        </div>
-      </div>
-
-      <div className="relative mx-auto w-full max-w-3xl px-6 pb-6">
-        {showJump && messages.length > 0 && (
-          <Button variant="outline" size="sm" className="absolute -top-10 left-1/2 -translate-x-1/2 bg-background" onClick={() => scrollToBottom()}>
-            <ArrowDown /> Latest
+        <header className="flex items-center justify-between gap-3 border-b px-6 py-4">
+          <div>
+            <h1 className="text-lg font-semibold">Chat</h1>
+            <p className="text-xs text-muted-foreground">Answers come only from your documents.</p>
+          </div>
+          <Button onClick={clear} disabled={messages.length === 0} className="h-10 px-4">
+            <Plus /> New chat
           </Button>
-        )}
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            ask()
-          }}
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Ask your documents…"
-            aria-label="Your question"
-            className="min-w-0 flex-1 rounded-lg border bg-background px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          {isLoading ? (
-            <Button type="button" variant="outline" className="h-auto px-5" onClick={stop}>
-              <Square /> Stop
-            </Button>
-          ) : (
-            <Button type="submit" className="h-auto bg-foreground px-6 text-background hover:bg-foreground/90" disabled={!draft.trim()}>
-              Send
+        </header>
+
+        <div ref={viewport} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite" aria-busy={isLoading}>
+          <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+            {messages.length === 0 ? (
+              <section className="enter rounded-2xl bg-band p-8">
+                <h2 className="text-balance text-3xl font-semibold tracking-tight">Ask your documents</h2>
+                <p className="mt-2 max-w-[55ch] text-muted-foreground">
+                  {docs.loaded && docs.documents.length === 0
+                    ? 'Upload a document from the sidebar to get started. Every answer is built from what you upload.'
+                    : 'Type a question below. Every answer is built from the passages VYAS finds in your documents.'}
+                </p>
+                <dl className="mt-8 grid gap-6 sm:grid-cols-3">
+                  {facts.map(({ icon: Icon, value, label }, i) => (
+                    <div key={label} className="enter" style={{ '--i': i + 1 } as React.CSSProperties}>
+                      <Icon className="mb-3 size-5 text-muted-foreground" aria-hidden />
+                      <dt className="sr-only">{label}</dt>
+                      <dd className="text-3xl font-semibold tabular-nums tracking-tight">{value}</dd>
+                      <dd className="text-sm text-muted-foreground">{label}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : (
+              messages.map((m) => <MessageView key={m.id} message={m} onVote={(value) => vote(m, value)} />)
+            )}
+          </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-3xl px-6 pb-6">
+          {showJump && messages.length > 0 && (
+            <Button variant="outline" size="sm" className="absolute -top-11 left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 rounded-full bg-background shadow-sm" onClick={() => scrollToBottom()}>
+              <ArrowDown /> Latest
             </Button>
           )}
-        </form>
-      </div>
+          <form
+            className="flex items-center gap-2 rounded-2xl border bg-card p-2 pl-4 shadow-[0_1px_3px_rgb(0_0_0/0.05)] transition-[border-color,box-shadow] duration-200 focus-within:border-foreground/40 focus-within:shadow-[0_4px_16px_rgb(0_0_0/0.06)]"
+            onSubmit={(e) => {
+              e.preventDefault()
+              ask()
+            }}
+          >
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Ask your documents…"
+              aria-label="Your question"
+              className="min-w-0 flex-1 bg-transparent py-2 placeholder:text-muted-foreground focus:outline-none"
+            />
+            {isLoading ? (
+              <Button type="button" variant="outline" className="h-10 rounded-xl px-4" onClick={stop}>
+                <Square className="fill-current" /> Stop
+              </Button>
+            ) : (
+              <Button type="submit" className="group h-10 rounded-xl px-4" disabled={!draft.trim()}>
+                Send <ArrowUp className="transition-transform duration-200 group-hover:-translate-y-0.5" />
+              </Button>
+            )}
+          </form>
+        </div>
       </div>
       {/* Right rail: deliberately empty on chat. */}
       <div className="hidden border-l lg:block" />

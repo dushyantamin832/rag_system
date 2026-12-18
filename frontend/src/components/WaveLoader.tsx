@@ -6,7 +6,7 @@ export default function WaveLoader({ label }: { label: string }) {
         {Array.from({ length: 22 }, (_, i) => (
           <span
             key={i}
-            className="h-full w-[3px] origin-center rounded-full bg-primary"
+            className="h-full w-[3px] origin-center rounded-full bg-foreground"
             style={{ animation: 'wave 1.1s ease-in-out infinite', animationDelay: `${i * -0.07}s`, opacity: 0.35 + 0.65 * Math.sin((i / 21) * Math.PI) }}
           />
         ))}

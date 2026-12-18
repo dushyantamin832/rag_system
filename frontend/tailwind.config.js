@@ -10,9 +10,10 @@ module.exports = {
       },
       colors: {
         reader: "hsl(var(--reader))",
-        tint: "hsl(var(--tint))",
-        good: "hsl(var(--good))",
-        bad: "hsl(var(--bad))",
+        band: "hsl(var(--band) / <alpha-value>)",
+        tint: "hsl(var(--tint) / <alpha-value>)",
+        good: "hsl(var(--good) / <alpha-value>)",
+        bad: "hsl(var(--bad) / <alpha-value>)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

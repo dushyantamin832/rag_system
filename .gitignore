@@ -105,3 +105,6 @@ code_compare/
 # Local data and backups
 volumes/
 backups/
+
+# Local design references (never commit)
+/Screenshot*.png

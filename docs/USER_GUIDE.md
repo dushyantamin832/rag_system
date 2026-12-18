@@ -23,6 +23,8 @@
 2. Upload at least one document (see below) — VYAS only answers from uploaded documents.
 3. Type a question in the chat box and press Enter.
 
+The sidebar can be collapsed to icons with the button next to the VYAS name, and **New chat** (top right of the chat) starts a fresh conversation.
+
 While VYAS works, a moving wave shows it is searching your documents, then writing the answer. Anything you type but don't send stays in the box when you visit the dashboard and come back.
 
 That's it. No account, no setup, no API keys.
@@ -88,21 +90,21 @@ Every decline is logged on the dashboard with its reason — nothing is silently
 
 Open it via **Dashboard** in the left sidebar, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
 
-- **"How to read this page" strip** — the 30-second plain-language summary. Start here.
-- **KPI cards** — average groundedness, faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), blocked count, reply speed, second-opinion coverage. Hover the ⓘ on any card for a one-line explanation.
-- **Grounded % over time** — hourly groundedness trend plus request volume. A dip usually means new documents that need clearer wording, or a burst of blocked questions.
-- **Blocks by safety reason** — why questions were stopped. Personal-info blocks are routine; trick-instruction blocks are worth a look.
-- **View** on a request — opens the full answer and the passages it was built from, so you can check whether it is supported, then mark **Yes** or **No**. Requests made before passages were saved, refusals and blocked questions show none.
-- **Requests table** — every question and reply, newest first, with the per-reply grounded score and its three ingredients (Faith / Rel / Prec), the second opinion (arrives seconds later; "pending…" until then), safety status, speed, and your vote. Use the **Filters** in the right-hand column (above the table on small screens): text, safety, reason, minimum grounded score, vote. **Reset** clears them. The **Guardrail feed** under the filters lists the latest blocked questions.
+- **Toolbar** — search questions and answers, **Refresh** now, show or hide the **Filters** column, and **Reset dashboard**.
+- **Headline band** — requests per hour for the last 7 hours (hatched bars mark hours whose answers averaged under 70% grounded), a gauge of average groundedness, and two counts with arrows: answers waiting for review and blocked questions. The arrows jump to that column.
+- **Metric strip** — faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), reply speed and second-opinion coverage. Hover the ⓘ for a one-line explanation.
+- **Request board** — every question as a card in one of four columns: **Needs review** (no vote yet), **Supported**, **Not supported** and **Blocked**. The number next to each title is its count; press it to flip between newest and oldest first. Click a card to open the full answer, its scores and the passages it was built from, then mark **Yes** or **No**; the card moves to the matching column. The last card you opened stays highlighted in black.
+- **Right column** — **Filters** (block reason, minimum grounded score) and the **Guardrail feed** of the latest blocked questions. On small screens the filters sit above the board.
+- **How to read this page** — a short plain-language guide at the bottom; click to expand.
 - **Reset dashboard** (top of the page) — clears all logged requests, votes, and scores after a confirmation. Documents are never touched.
 
 ## Voting on answers
 
-Use the thumbs under any answer, or in the dashboard's request table.
+Use the thumbs under any answer, or **Yes** / **No** in a request's popup on the dashboard.
 
 - **Thumbs up**: the answer was good.
 - **Thumbs down**: the answer was poor. Poor answers are collected as test cases so future updates can be checked against them.
-- To remove a vote, press the same thumb again in chat, or **Undo** in the dashboard.
+- To remove a vote, press the same thumb (or the same Yes/No) again.
 
 Votes don't change live answers today — they are the quality record the team uses to keep the system honest.
 

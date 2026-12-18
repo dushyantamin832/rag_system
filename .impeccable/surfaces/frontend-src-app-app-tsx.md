@@ -12,9 +12,9 @@ Constraints: dashboard keeps its layout structure; API and SSE contract unchange
 
 ## Direction contract
 
-- **THESIS:** A document tool should read like a well-set annual report: ruled, numbered, quiet, with one colour that means "trust". Refuses the default of a chat app dressed in brand gradients.
-- **OWN-WORLD:** White stock, graphite ink, one deep green (#0f6e56); Geist and Geist Mono; hairline rules instead of cards; numbered document list; wave-form search loader; shimmer placeholders; a book-cover intro that opens at the spine.
-- **STORY:** Open the book, pick a document in the margin, ask, watch the wave while VYAS searches, read the answer and its grounded score; an admin checks the passages on the dashboard.
-- **FIRST VIEWPORT:** Left 15% sidebar (wordmark, Chat/Dashboard, documents), centre 70% conversation with composer pinned, right 15% empty on chat and filters plus guardrail feed on the dashboard.
-- **FORM:** "Annual report" study, chosen by the user from three sketches (assigned, model pick, canon) in .impeccable/mocks/decision; model pick. seed:afef53657a3411bb
+- **THESIS:** An admin workspace where ink does the work: white paper, near-black type and buttons, one cream band for the numbers that matter. Refuses dashboards that shout with colour.
+- **OWN-WORLD:** Geist; near-black primary; cream band; hatched bars for weak hours; tick gauge; bordered request cards in four review columns with the selected card inverted; press feedback on every control.
+- **STORY:** Ask in chat, vote; on the dashboard see the band, jump to Needs review, open a card, check passages, mark it, watch it move.
+- **FIRST VIEWPORT:** Collapsible 15% sidebar, 70% work area, 15% right rail (empty on chat; filters and guardrail feed on the dashboard).
+- **FORM:** Restyle led by a user-supplied CRM screenshot (kept local, not committed); layout and the book intro carried over from the Annual report build.
 - **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
