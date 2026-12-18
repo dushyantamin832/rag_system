@@ -111,3 +111,4 @@ backups/
 
 # Local Claude Code settings
 .claude/
+.impeccable/payload.json
