@@ -108,3 +108,6 @@ backups/
 
 # Local design references (never commit)
 /Screenshot*.png
+
+# Local Claude Code settings
+.claude/
