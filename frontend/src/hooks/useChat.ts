@@ -1,31 +1,93 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { postJson, type Message } from '../lib/api'
 import { readSse } from '../lib/sse'
 
+export interface Conversation {
+  id: string
+  /** The first question, until the user renames it. */
+  title: string
+  sessionId: string
+  messages: Message[]
+  updatedAt: number
+}
+
+const STORE = 'vyas-chats'
+const KEEP = 50 // shortcut: oldest chats beyond this are dropped from this browser, add server storage if users need more
+
+const blank = (): Conversation => {
+  const id = `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+  return { id, title: '', sessionId: `session_${id}`, messages: [], updatedAt: Date.now() }
+}
+
+/** Saved chats from this browser. An answer cut off by a reload is marked as failed, not left spinning. */
+function loadChats(): Conversation[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) ?? '[]') as Conversation[]
+    return saved.map((c) => ({
+      ...c,
+      messages: c.messages.map((m) => (m.streaming ? { ...m, streaming: false, failed: !m.content } : m)),
+    }))
+  } catch {
+    return []
+  }
+}
+
 export function useChat() {
-  const [messages, setMessages] = useState<Message[]>([])
+  const [conversations, setConversations] = useState<Conversation[]>(() => {
+    const saved = loadChats()
+    return saved.length ? saved : [blank()]
+  })
+  const [activeId, setActiveId] = useState(() => conversations[0].id)
   const [isLoading, setIsLoading] = useState(false)
   // Held here, not in the chat page, so unsent text survives a visit to the dashboard.
   const [draft, setDraft] = useState('')
-  const [sessionId] = useState(() => `session_${Date.now()}`)
   const abortRef = useRef<AbortController | null>(null)
+  const streamingIn = useRef<string | null>(null)
 
+  const active = conversations.find((c) => c.id === activeId) ?? conversations[0]
+  const messages = active.messages
+
+  useEffect(() => {
+    const kept = conversations.filter((c) => c.messages.length).slice(0, KEEP)
+    try {
+      localStorage.setItem(STORE, JSON.stringify(kept))
+    } catch {
+      // Storage full or blocked: chats still work, they just won't survive a reload.
+    }
+  }, [conversations])
+
+  /** Change one message, wherever its conversation is (answers keep streaming after you switch chats). */
   const patch = (id: string, change: Partial<Message> | ((m: Message) => Partial<Message>)) =>
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, ...(typeof change === 'function' ? change(m) : change) } : m)),
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.messages.some((m) => m.id === id)
+          ? { ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, ...(typeof change === 'function' ? change(m) : change) } : m)) }
+          : c,
+      ),
     )
 
   const send = async (query: string) => {
     if (isLoading) return
     const id = `msg_${Date.now()}_response`
-    setMessages((prev) => [
-      ...prev,
-      { id: `msg_${Date.now()}`, role: 'user', content: query },
-      { id, role: 'assistant', content: '', streaming: true },
-    ])
+    const chat = active
+    setConversations((prev) =>
+      [
+        ...prev.map((c) =>
+          c.id === chat.id
+            ? {
+                ...c,
+                title: c.title || query.replace(/\s+/g, ' ').slice(0, 80),
+                updatedAt: Date.now(),
+                messages: [...c.messages, { id: `msg_${Date.now()}`, role: 'user' as const, content: query }, { id, role: 'assistant' as const, content: '', streaming: true }],
+              }
+            : c,
+        ),
+      ].sort((a, b) => b.updatedAt - a.updatedAt),
+    )
     setIsLoading(true)
-    const body = { query, session_id: sessionId, top_k: 3 }
+    streamingIn.current = chat.id
+    const body = { query, session_id: chat.sessionId, top_k: 3 }
 
     const blocking = async () => {
       const res = await postJson('/chat', body, abortRef.current?.signal)
@@ -78,6 +140,7 @@ export function useChat() {
     } finally {
       setIsLoading(false)
       abortRef.current = null
+      streamingIn.current = null
     }
   }
 
@@ -92,13 +155,55 @@ export function useChat() {
     else toast.error('Could not save your vote. Try again.')
   }
 
-  /** Start over: stops any answer in progress and empties the conversation (the draft stays). */
-  const clear = () => {
-    abortRef.current?.abort()
-    setMessages([])
+  /** Open an empty chat. An answer still streaming keeps writing into its own chat. */
+  const newChat = () => {
+    if (!active.messages.length) return
+    const next = blank()
+    setConversations((prev) => [next, ...prev])
+    setActiveId(next.id)
   }
 
-  return { messages, isLoading, draft, setDraft, send, stop: () => abortRef.current?.abort(), vote, clear }
+  const rename = (id: string, title: string) => {
+    const clean = title.replace(/\s+/g, ' ').trim()
+    if (clean) setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title: clean.slice(0, 80) } : c)))
+  }
+
+  /** Delete a chat and return it, so the caller can offer Undo. */
+  const remove = (id: string) => {
+    const gone = conversations.find((c) => c.id === id)
+    if (streamingIn.current === id) abortRef.current?.abort()
+    const rest = conversations.filter((c) => c.id !== id)
+    if (id === active.id) {
+      const next = rest.find((c) => c.messages.length) ?? blank()
+      setActiveId(next.id)
+      setConversations(rest.includes(next) ? rest : [next, ...rest])
+    } else {
+      setConversations(rest)
+    }
+    return gone
+  }
+
+  const restore = (chat: Conversation) => {
+    setConversations((prev) => [...prev.filter((c) => c.messages.length), chat].sort((a, b) => b.updatedAt - a.updatedAt))
+    setActiveId(chat.id)
+  }
+
+  return {
+    messages,
+    isLoading,
+    draft,
+    setDraft,
+    send,
+    stop: () => abortRef.current?.abort(),
+    vote,
+    conversations,
+    activeId: active.id,
+    select: setActiveId,
+    newChat,
+    rename,
+    remove,
+    restore,
+  }
 }
 
 export type ChatState = ReturnType<typeof useChat>

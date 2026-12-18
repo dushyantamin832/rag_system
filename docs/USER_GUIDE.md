@@ -23,7 +23,13 @@
 2. Upload at least one document (see below) — VYAS only answers from uploaded documents.
 3. Type a question in the chat box and press Enter.
 
-The sidebar can be collapsed to icons with the button next to the VYAS name, and **New chat** (top right of the chat) starts a fresh conversation.
+The sidebar can be collapsed to icons with the button next to the VYAS name.
+
+## Chat history
+
+**New chat** (top right of the chat) starts a fresh conversation. Earlier chats are listed in the right-hand column (on a phone, the clock button next to New chat), newest first, each named after its first question. Click one to reopen it. Hover a chat to **rename** it (pencil; Enter saves, Escape cancels) or **delete** it (bin; press **Undo** on the message that appears to bring it back).
+
+Chats are saved in this browser only, up to the 50 most recent. Clearing your browser data removes them, and another browser or computer won't see them. The dashboard's request log is separate and is not affected.
 
 While VYAS works, a moving wave shows it is searching your documents, then writing the answer. Anything you type but don't send stays in the box when you visit the dashboard and come back.
 
@@ -31,8 +37,8 @@ That's it. No account, no setup, no API keys.
 
 ## Uploading documents
 
-1. Documents live in the left sidebar (on a phone, open it with the menu button at the top left).
-2. Click **Upload document** or drop a file anywhere on the documents list: **PDF, DOCX, TXT, or MD** (max **50MB**).
+1. Find the **Upload document** box in the left sidebar (on a phone, open the sidebar with the menu button at the top left). Before your first upload, the same box also appears in the middle of the chat page.
+2. Click the box to browse, or drag a file onto it: **PDF, DOCX, TXT, or MD** (max **50MB**). With the sidebar collapsed, use the black upload button instead.
 3. A progress bar under the file shows each stage: uploading → extracting text → embedding → ready.
 4. The document appears in the numbered list with its passage count. Hover a document to delete it.
 

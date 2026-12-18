@@ -1,67 +1,25 @@
-import { AlertCircle, FileText, Loader2, Plus, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { AlertCircle, FileText, Loader2, Trash2 } from 'lucide-react'
 import type { DocumentsState } from '../../hooks/useDocuments'
+import UploadDropzone from './UploadDropzone'
 
-const ALLOWED = ['.pdf', '.docx', '.txt', '.md']
-
-/** The document library: upload, drop, progress, delete. `compact` shows icons only (collapsed sidebar). */
+/** The document library: a clear upload zone, then the list with progress and delete. `compact` shows icons only (collapsed sidebar). */
 export default function DocumentsPanel({ documents, stats, loaded, isUploading, upload, remove, compact = false }: DocumentsState & { compact?: boolean }) {
-  const [dragging, setDragging] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const send = (file: File | undefined) => {
-    if (!file) return
-    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
-    if (ALLOWED.includes(ext)) upload(file)
-    else toast.error(`${file.name} is not supported. Choose ${ALLOWED.join(', ')}.`)
-  }
-
-  const uploadButton = (
-    <button
-      type="button"
-      onClick={() => inputRef.current?.click()}
-      disabled={isUploading}
-      className="press group grid size-8 shrink-0 place-items-center rounded-lg border text-muted-foreground hover:border-foreground hover:bg-foreground hover:text-background disabled:opacity-60"
-      aria-label={isUploading ? 'Uploading document' : 'Upload document'}
-      title="Upload PDF, DOCX, TXT or MD"
-    >
-      {isUploading ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />}
-    </button>
-  )
-
   return (
-    <div
-      className={`flex min-h-0 flex-1 flex-col gap-2 rounded-xl transition-[background-color,box-shadow] duration-200 ${dragging ? 'bg-tint ring-2 ring-foreground/20' : ''}`}
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        send(e.dataTransfer.files[0])
-      }}
-    >
-      <input
-        ref={inputRef}
-        type="file"
-        className="hidden"
-        accept={ALLOWED.join(',')}
-        onChange={(e) => {
-          send(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
-      <div className={`flex items-center gap-2 px-2 ${compact ? 'justify-center' : 'justify-between'}`}>
-        {!compact && (
-          <h2 className="whitespace-nowrap text-xs font-medium text-muted-foreground">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {compact ? (
+        <div className="flex justify-center">
+          <UploadDropzone upload={upload} isUploading={isUploading} variant="icon" />
+        </div>
+      ) : (
+        <>
+          <h2 className="px-2 text-xs font-medium text-muted-foreground">
             Documents <span className="tabular-nums">{loaded ? `· ${documents.length}` : ''}</span>
           </h2>
-        )}
-        {uploadButton}
-      </div>
+          <div className="px-1">
+            <UploadDropzone upload={upload} isUploading={isUploading} />
+          </div>
+        </>
+      )}
 
       <ol className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden">
         {!loaded &&
@@ -71,11 +29,7 @@ export default function DocumentsPanel({ documents, stats, loaded, isUploading, 
               {!compact && <div className="h-3.5 flex-1 shimmer" />}
             </li>
           ))}
-        {loaded && documents.length === 0 && !compact && (
-          <li className="mx-2 rounded-xl border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
-            Drop a PDF, DOCX, TXT or MD file here, or press +.
-          </li>
-        )}
+        {loaded && documents.length === 0 && !compact && <li className="px-2 py-1 text-xs text-muted-foreground">No documents yet. Your uploads appear here.</li>}
         {documents.map((doc, i) => {
           const busy = doc.status === 'processing'
           const failed = doc.status === 'failed'

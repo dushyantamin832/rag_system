@@ -6,6 +6,7 @@ Bug tracker for VYAS. New bugs go in **Pending**; move the row to **Fixed** with
 
 | ID | Area | Symptom | Root cause | Planned fix |
 |---|---|---|---|---|
+| B-23 | Answers | Model can cite a file that does not exist (asked about parental leave with only `company-handbook.md` loaded, the answer cited `parental_leave_policy.pdf`; the fact itself was right) | The LLM writes the citation freely; nothing checks it against the retrieved sources | Check cited names against the sources' filenames after generation, or add the citation from the sources instead of asking the model |
 
 ## Deferred (design decisions, not scheduled)
 

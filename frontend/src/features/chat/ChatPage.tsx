@@ -1,12 +1,18 @@
-import { ArrowDown, ArrowUp, FileText, Layers, Plus, ShieldCheck, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileText, History, Layers, Plus, ShieldCheck, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '../../components/ui/sheet'
 import type { ChatState } from '../../hooks/useChat'
 import type { DocumentsState } from '../../hooks/useDocuments'
+import UploadDropzone from '../documents/UploadDropzone'
+import ChatHistory from './ChatHistory'
 import MessageView from './MessageView'
 
 export default function ChatPage({ chat, docs }: { chat: ChatState; docs: DocumentsState }) {
-  const { messages, isLoading, draft, setDraft, send, stop, vote, clear } = chat
+  const { messages, isLoading, draft, setDraft, send, stop, vote, newChat, activeId, conversations } = chat
+  const title = conversations.find((c) => c.id === activeId)?.title || 'New chat'
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [showJump, setShowJump] = useState(false)
   const viewport = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
@@ -27,6 +33,13 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
     if (nearBottom.current) scrollToBottom(messages.length < 3)
   }, [messages, scrollToBottom])
 
+  // A different chat opens at its latest answer, with the cursor ready for the next question.
+  useEffect(() => {
+    nearBottom.current = true
+    scrollToBottom(false)
+    inputRef.current?.focus()
+  }, [activeId, scrollToBottom])
+
   const ask = () => {
     const query = draft.trim()
     if (!query || isLoading) return
@@ -46,13 +59,27 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
     <main className="grid min-h-0 lg:grid-cols-[1fr_minmax(0,calc(15/85*100%))]" aria-label="Conversation">
       <div className="flex min-h-0 flex-col">
         <header className="flex items-center justify-between gap-3 border-b px-6 py-4">
-          <div>
-            <h1 className="text-lg font-semibold">Chat</h1>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold" title={title}>{title}</h1>
             <p className="text-xs text-muted-foreground">Answers come only from your documents.</p>
           </div>
-          <Button onClick={clear} disabled={messages.length === 0} className="h-10 px-4">
-            <Plus /> New chat
-          </Button>
+          <div className="flex items-center gap-2">
+            <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" className="h-10 lg:hidden" aria-label="Chat history">
+                  <History />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 p-3 pt-12">
+                <SheetTitle className="sr-only">Chat history</SheetTitle>
+                <SheetDescription className="sr-only">Open, rename or delete a past chat</SheetDescription>
+                <ChatHistory chat={chat} onPick={() => setHistoryOpen(false)} />
+              </SheetContent>
+            </Sheet>
+            <Button onClick={newChat} disabled={messages.length === 0} className="h-10 px-4">
+              <Plus /> New chat
+            </Button>
+          </div>
         </header>
 
         <div ref={viewport} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite" aria-busy={isLoading}>
@@ -62,9 +89,14 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
                 <h2 className="text-balance text-3xl font-semibold tracking-tight">Ask your documents</h2>
                 <p className="mt-2 max-w-[55ch] text-muted-foreground">
                   {docs.loaded && docs.documents.length === 0
-                    ? 'Upload a document from the sidebar to get started. Every answer is built from what you upload.'
+                    ? 'Start by uploading a document. Every answer is built from what you upload, on models running on this machine.'
                     : 'Type a question below. Every answer is built from the passages VYAS finds in your documents.'}
                 </p>
+                {docs.loaded && docs.documents.length === 0 ? (
+                  <div className="mt-8">
+                    <UploadDropzone upload={docs.upload} isUploading={docs.isUploading} variant="large" />
+                  </div>
+                ) : (
                 <dl className="mt-8 grid gap-6 sm:grid-cols-3">
                   {facts.map(({ icon: Icon, value, label }, i) => (
                     <div key={label} className="enter" style={{ '--i': i + 1 } as React.CSSProperties}>
@@ -75,6 +107,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
                     </div>
                   ))}
                 </dl>
+                )}
               </section>
             ) : (
               messages.map((m) => <MessageView key={m.id} message={m} onVote={(value) => vote(m, value)} />)
@@ -96,6 +129,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
             }}
           >
             <input
+              ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Ask your documents…"
@@ -114,8 +148,9 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
           </form>
         </div>
       </div>
-      {/* Right rail: deliberately empty on chat. */}
-      <div className="hidden border-l lg:block" />
+      <aside className="hidden min-h-0 border-l px-3 py-5 lg:flex lg:flex-col">
+        <ChatHistory chat={chat} />
+      </aside>
     </main>
   )
 }
