@@ -99,12 +99,12 @@ export default function DashboardPage() {
         <div className="bg-band px-6 pb-8 pt-5">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-xl px-1 text-muted-foreground transition-colors focus-within:text-foreground">
-              <Search className="size-5 shrink-0" aria-hidden />
+              <Search className="size-4 shrink-0" aria-hidden />
               <span className="sr-only">Search requests</span>
               <input
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                placeholder="Search questions and answers…"
+                placeholder="Search"
                 className="min-w-0 flex-1 bg-transparent py-2 text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </label>
@@ -114,12 +114,12 @@ export default function DashboardPage() {
             <Button variant="ghost" onClick={() => setRailOpen(!railOpen)} className="hidden h-10 hover:bg-background/60 lg:inline-flex" aria-expanded={railOpen}>
               {railOpen ? <PanelRightClose /> : <PanelRightOpen />} Filters
             </Button>
-            <Button onClick={resetDashboard} disabled={resetting} className="h-10 px-4">
+            <Button variant="ghost" onClick={resetDashboard} disabled={resetting} className="h-10 text-muted-foreground hover:bg-background/60">
               {resetting ? 'Clearing…' : 'Reset dashboard'}
             </Button>
           </div>
 
-          <h1 className="mb-6 mt-6 text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="mb-6 mt-6 text-3xl font-medium tracking-tight">Dashboard</h1>
           {error && (
             <p className="mb-6 animate-in fade-in rounded-xl bg-bad/10 px-4 py-3 text-sm font-medium text-bad" role="alert">
               {error}
@@ -152,7 +152,7 @@ export default function DashboardPage() {
           </section>
 
           <details className="group max-w-[75ch] rounded-2xl border px-5 py-4 text-sm text-muted-foreground">
-            <summary className="press flex cursor-pointer list-none items-center justify-between font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            <summary className="press flex cursor-pointer list-none items-center justify-between font-medium text-foreground [&::-webkit-details-marker]:hidden">
               How to read this page
               <ChevronDown className="size-4 transition-transform duration-300 group-open:rotate-180" aria-hidden />
             </summary>
@@ -160,7 +160,7 @@ export default function DashboardPage() {
               <li><strong className="font-medium text-foreground">Grounded %</strong> is how closely an answer matches the passages retrieved from your documents. A high score is not proof the answer is correct, so open the card and check the passages.</li>
               <li><strong className="font-medium text-foreground">Needs review</strong> holds answers nobody has voted on yet. Mark each one supported or not supported and it moves to that column.</li>
               <li><strong className="font-medium text-foreground">Blocked</strong> questions were stopped by safety checks (personal info, trick instructions, off-topic). The reason is always shown.</li>
-              <li><strong className="font-medium text-foreground">Hatched bars</strong> mark hours whose answers averaged under 70% grounded.</li>
+              <li><strong className="font-medium text-foreground">Hatching</strong> marks answers, and hours averaging, under 70% grounded.</li>
             </ul>
           </details>
         </div>

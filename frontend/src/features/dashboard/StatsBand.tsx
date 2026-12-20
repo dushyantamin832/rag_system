@@ -1,8 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import type { Bucket, Overview } from './types'
-
-const WEAK = 70 // an hour whose average grounded score is below this is hatched
+import { WEAK, type Bucket, type Overview } from './types'
 
 function HourBars({ series }: { series: Bucket[] }) {
   // The last 7 hours ending now, empty hours included. Buckets are keyed by UTC hour ("YYYY-MM-DDTHH").
@@ -49,7 +47,7 @@ function HourBars({ series }: { series: Bucket[] }) {
         </div>
       )}
       <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span className="hatch inline-block size-2.5 rounded-sm border border-foreground/50" aria-hidden /> Average grounded below {WEAK}%
+        <span className="hatch inline-block h-2.5 w-4 rounded-sm border border-foreground/50" aria-hidden /> Average grounded below {WEAK}%
       </p>
     </figure>
   )
@@ -81,7 +79,7 @@ function Gauge({ value }: { value: number | null }) {
         })}
       </svg>
       <div className="-mt-14 text-center">
-        <p className="text-3xl font-semibold tabular-nums tracking-tight">{value == null ? '—' : `${Math.round(value)}%`}</p>
+        <p className="text-3xl font-medium tabular-nums tracking-tight">{value == null ? '—' : `${Math.round(value)}%`}</p>
         <figcaption className="text-xs text-muted-foreground">Average grounded</figcaption>
       </div>
     </figure>
@@ -90,11 +88,11 @@ function Gauge({ value }: { value: number | null }) {
 
 function Stat({ value, label, action, onClick }: { value: string; label: string; action: string; onClick: () => void }) {
   return (
-    <div className="flex flex-col justify-between gap-6">
-      <p className="text-4xl font-semibold tabular-nums tracking-tight">{value}</p>
-      <button type="button" onClick={onClick} className="press group flex items-end justify-between gap-3 text-left text-sm text-muted-foreground hover:text-foreground" aria-label={action}>
-        <span className="max-w-[12ch]">{label}</span>
-        <ArrowRight className="size-5 shrink-0 text-foreground transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
+    <div className="flex flex-col items-start gap-1">
+      <p className="text-4xl font-medium tabular-nums tracking-tight">{value}</p>
+      <button type="button" onClick={onClick} className="press group flex items-center gap-2 text-left text-sm text-muted-foreground hover:text-foreground" aria-label={action}>
+        <span>{label}</span>
+        <ArrowRight className="size-4 shrink-0 text-foreground transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
       </button>
     </div>
   )
@@ -107,7 +105,7 @@ interface Props {
   onShow: (column: 'review' | 'blocked') => void
 }
 
-/** Headline numbers on the cream band. */
+/** Headline numbers on the headline band. */
 export default function StatsBand({ overview, series, needsReview, onShow }: Props) {
   if (!overview) {
     return (

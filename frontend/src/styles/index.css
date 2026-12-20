@@ -32,7 +32,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* Workspace: white paper, near-black ink, a cream band for headline numbers. */
+  /* Workspace: white paper, near-black ink, a grey band for headline numbers. */
   :root {
     --background: 0 0% 100%;
     --foreground: 240 6% 10%;
@@ -55,7 +55,7 @@
     --ring: 240 6% 10%;
     --radius: 0.75rem;
     --reader: 60 9% 98%;
-    --band: 66 22% 92%;
+    --band: 240 5% 95%;
     --tint: 60 5% 94%;
     --good: 152 60% 30%;
     --bad: 0 72% 45%;
@@ -84,7 +84,7 @@
     --input: 240 4% 28%;
     --ring: 60 9% 94%;
     --reader: 240 6% 8%;
-    --band: 70 8% 13%;
+    --band: 240 5% 12%;
     --tint: 240 4% 16%;
     --good: 152 50% 52%;
     --bad: 0 75% 66%;

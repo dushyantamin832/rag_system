@@ -99,7 +99,7 @@ Every decline is logged on the dashboard with its reason — nothing is silently
 Open it via **Dashboard** in the left sidebar, or directly at **http://localhost:3000/dashboard**. It refreshes every 15 seconds.
 
 - **Toolbar** — search questions and answers, **Refresh** now, show or hide the **Filters** column, and **Reset dashboard**.
-- **Headline band** — requests per hour for the last 7 hours (hatched bars mark hours whose answers averaged under 70% grounded), a gauge of average groundedness, and two counts with arrows: answers waiting for review and blocked questions. The arrows jump to that column.
+- **Headline band** — requests per hour for the last 7 hours (hatching marks hours averaging, and answers scoring, under 70% grounded), a gauge of average groundedness, and two counts with arrows: answers waiting for review and blocked questions. The arrows jump to that column.
 - **Metric strip** — faithfulness (*sticks to your documents*), relevancy (*answers the question*), precision (*best sections were used*), reply speed and second-opinion coverage. Hover the ⓘ for a one-line explanation.
 - **Request board** — every question as a card in one of four columns: **Needs review** (no vote yet), **Supported**, **Not supported** and **Blocked**. The number next to each title is its count; press it to flip between newest and oldest first. Click a card to open the full answer, its scores and the passages it was built from, then mark **Yes** or **No**; the card moves to the matching column. The last card you opened stays highlighted in black.
 - **Right column** — **Filters** (block reason, minimum grounded score) and the **Guardrail feed** of the latest blocked questions. On small screens the filters sit above the board.

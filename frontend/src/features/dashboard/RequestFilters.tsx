@@ -37,7 +37,7 @@ export default function RequestFilters({ value, onChange, categories, shown, tot
   return (
     <section className={`space-y-4 ${className}`} aria-label="Filter requests">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold">Filters</h2>
+        <h2 className="text-sm font-medium">Filters</h2>
         {active && (
           <button type="button" onClick={() => onChange(NO_FILTERS)} className="press animate-in fade-in text-xs font-medium underline-offset-4 hover:underline">
             Clear all

@@ -44,4 +44,8 @@ export interface GuardEvent {
   session_id: string
 }
 
+export const WEAK = 70 // a grounded score below this is hatched
+
+export const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+
 export const pct = (v: number | null | undefined) => (v == null ? '—' : `${v.toFixed(0)}%`)

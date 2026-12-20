@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { getJson, type Source } from '../../lib/api'
 import PassageList from './PassageList'
-import { pct, type ReqRow } from './types'
+import { pct, secs, type ReqRow } from './types'
 
 interface Props {
   row: ReqRow | undefined
@@ -38,7 +38,7 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
       {row && (
         <DialogContent className="flex max-h-[85dvh] flex-col rounded-2xl sm:max-w-3xl">
           <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="break-words text-xl leading-tight">{row.query}</DialogTitle>
+            <DialogTitle className="break-words text-xl font-medium leading-tight">{row.query}</DialogTitle>
             <DialogDescription>
               {new Date(row.ts).toLocaleString()} · {pct(row.accuracy_pct)} grounded
             </DialogDescription>
@@ -47,7 +47,7 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
                 ['Faith / Rel / Prec', `${pct(row.faithfulness_pct)} / ${pct(row.relevancy_pct)} / ${pct(row.precision_pct)}`],
                 ['Judge', row.judge_faithfulness != null ? `${row.judge_faithfulness.toFixed(0)} / ${(row.judge_relevancy ?? 0).toFixed(0)}` : 'pending…'],
                 ['Safety', row.guardrail_action === 'block' ? `blocked: ${row.guardrail_category}` : 'allowed'],
-                ['Speed', row.latency_ms != null ? `${row.latency_ms}ms` : '—'],
+                ['Speed', row.latency_ms != null ? secs(row.latency_ms) : '—'],
               ].map(([k, v]) => (
                 <div key={k} className="flex gap-1 rounded-md border px-2 py-1">
                   <dt className="text-muted-foreground">{k}</dt>
@@ -72,9 +72,9 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
             )}
             {current?.detail && (
               <>
-                <h3 className="text-sm font-semibold">Answer</h3>
+                <h3 className="text-sm font-medium">Answer</h3>
                 <AnswerText text={current.detail.answer} />
-                <h3 className="pt-2 text-sm font-semibold">Passages used</h3>
+                <h3 className="pt-2 text-sm font-medium">Passages used</h3>
                 {current.detail.sources?.length ? (
                   <PassageList sources={current.detail.sources} />
                 ) : (

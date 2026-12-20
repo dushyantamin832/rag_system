@@ -56,8 +56,8 @@ export default function Sidebar({ docs, theme, onTheme, collapsed = false, onCol
             onClick={onNavigate}
             title={collapsed ? label : undefined}
             className={({ isActive }) =>
-              `press relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm ${
-                isActive ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground hover:text-foreground'
+              `press relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium ${
+                isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`
             }
           >
@@ -73,10 +73,7 @@ export default function Sidebar({ docs, theme, onTheme, collapsed = false, onCol
 
       <div className="flex items-center justify-between gap-2 border-t px-2 pt-4">
         <span className={`flex items-center gap-2 text-xs text-muted-foreground ${fade(collapsed)}`}>
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-good/60" />
-            <span className="relative inline-flex size-2 rounded-full bg-good" />
-          </span>
+          <span className="size-2 rounded-full bg-good" />
           Local models only
         </span>
         <button

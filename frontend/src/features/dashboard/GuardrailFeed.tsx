@@ -4,9 +4,9 @@ import type { GuardEvent } from './types'
 export default function GuardrailFeed({ events }: { events: GuardEvent[] }) {
   return (
     <section className="space-y-2" aria-label="Guardrail feed">
-      <h2 className="text-sm font-semibold">Guardrail feed</h2>
+      <h2 className="text-sm font-medium">Guardrail feed</h2>
       {events.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No questions have been blocked.</p>
+        <p className="text-xs text-muted-foreground">No questions have been blocked</p>
       ) : (
         <ol>
           {events.slice(0, 12).map((e, i) => (
