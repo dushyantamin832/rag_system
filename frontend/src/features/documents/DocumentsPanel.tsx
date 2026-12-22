@@ -15,9 +15,7 @@ export default function DocumentsPanel({ documents, stats, loaded, isUploading, 
           <h2 className="px-2 text-xs font-medium text-muted-foreground">
             Documents <span className="tabular-nums">{loaded ? `· ${documents.length}` : ''}</span>
           </h2>
-          <div className="px-1">
-            <UploadDropzone upload={upload} isUploading={isUploading} />
-          </div>
+          <UploadDropzone upload={upload} isUploading={isUploading} />
         </>
       )}
 
@@ -41,22 +39,24 @@ export default function DocumentsPanel({ documents, stats, loaded, isUploading, 
               style={{ '--i': i } as React.CSSProperties}
               title={compact ? doc.filename : undefined}
             >
-              <div className="flex items-center gap-3">
-                <Icon className={`size-[18px] shrink-0 ${busy ? 'animate-spin text-muted-foreground' : failed ? 'text-bad' : 'text-muted-foreground'}`} aria-hidden />
+              <div className="flex items-start gap-3">
+                <Icon className={`mt-0.5 size-[18px] shrink-0 ${busy ? 'animate-spin text-muted-foreground' : failed ? 'text-bad' : 'text-muted-foreground'}`} aria-hidden />
                 {!compact && (
                   <>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium" title={doc.filename}>
-                      {doc.filename}
-                    </span>
-                    {!busy && !failed ? (
-                      <span className="rounded-md border px-1.5 text-xs tabular-nums text-muted-foreground transition-opacity group-hover:opacity-0" title={`${doc.chunk_count} passages`}>
-                        {doc.chunk_count}
+                    <span className="min-w-0 flex-1 group-focus-within:pr-6 group-hover:pr-6 [@media(hover:none)]:pr-6">
+                      <span className="block truncate text-sm font-medium" title={doc.filename}>
+                        {doc.filename}
                       </span>
-                    ) : null}
+                      {!busy && !failed && (
+                        <span className="block text-xs tabular-nums text-muted-foreground">
+                          {doc.chunk_count} {doc.chunk_count === 1 ? 'passage' : 'passages'}
+                        </span>
+                      )}
+                    </span>
                     <button
                       type="button"
                       onClick={() => remove(doc)}
-                      className="press absolute right-2 grid size-7 place-items-center rounded-md text-muted-foreground opacity-0 hover:bg-bad/10 hover:text-bad focus:opacity-100 group-hover:opacity-100"
+                      className="press absolute right-2 grid size-7 place-items-center rounded-md text-muted-foreground opacity-0 hover:bg-bad/10 hover:text-bad focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                       aria-label={`Delete ${doc.filename}`}
                     >
                       <Trash2 className="size-3.5" />
@@ -79,7 +79,7 @@ export default function DocumentsPanel({ documents, stats, loaded, isUploading, 
           )
         })}
       </ol>
-      {stats && !compact && <p className="px-2 text-xs tabular-nums text-muted-foreground">{stats.chunks} passages indexed</p>}
+      {stats && !compact && documents.length > 1 && <p className="px-2 text-xs tabular-nums text-muted-foreground">{stats.chunks} passages indexed</p>}
     </div>
   )
 }

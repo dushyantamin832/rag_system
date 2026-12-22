@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, History, Layers, Plus, ShieldCheck, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, History, Plus, Square } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '../../components/ui/sheet'
@@ -50,15 +50,15 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
 
   const ready = docs.documents.filter((d) => d.status !== 'processing' && d.status !== 'failed').length
   const facts = [
-    { icon: FileText, value: docs.loaded ? String(ready) : '–', label: ready === 1 ? 'document ready' : 'documents ready' },
-    { icon: Layers, value: docs.stats ? String(docs.stats.chunks) : '–', label: 'passages indexed' },
-    { icon: ShieldCheck, value: 'Local', label: 'models on this machine' },
+    { value: docs.loaded ? String(ready) : '–', label: ready === 1 ? 'document ready' : 'documents ready' },
+    { value: docs.stats ? String(docs.stats.chunks) : '–', label: 'passages indexed' },
+    { value: 'Local', label: 'models on this machine' },
   ]
 
   return (
-    <main className="grid min-h-0 lg:grid-cols-[1fr_minmax(0,calc(15/85*100%))]" aria-label="Conversation">
+    <main className="grid min-h-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,calc(15/85*100%))]" aria-label="Conversation">
       <div className="flex min-h-0 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b px-6 py-4">
+        <header className="flex items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold" title={title}>{title}</h1>
             <p className="text-xs text-muted-foreground">Answers come only from your documents.</p>
@@ -77,15 +77,15 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
               </SheetContent>
             </Sheet>
             <Button onClick={newChat} disabled={messages.length === 0} className="h-10 px-4">
-              <Plus /> New chat
+              <Plus /> <span className="sr-only sm:not-sr-only">New chat</span>
             </Button>
           </div>
         </header>
 
         <div ref={viewport} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite" aria-busy={isLoading}>
-          <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+          <div className={`mx-auto max-w-3xl px-4 py-8 sm:px-6 ${messages.length === 0 ? 'flex min-h-full flex-col justify-center' : 'space-y-6'}`}>
             {messages.length === 0 ? (
-              <section className="enter rounded-2xl bg-band p-8">
+              <section className="enter rounded-2xl bg-band p-6 sm:p-8">
                 <h2 className="text-balance text-3xl font-semibold tracking-tight">Ask your documents</h2>
                 <p className="mt-2 max-w-[55ch] text-muted-foreground">
                   {docs.loaded && docs.documents.length === 0
@@ -97,12 +97,11 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
                     <UploadDropzone upload={docs.upload} isUploading={docs.isUploading} variant="large" />
                   </div>
                 ) : (
-                <dl className="mt-8 grid gap-6 sm:grid-cols-3">
-                  {facts.map(({ icon: Icon, value, label }, i) => (
+                <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-foreground/10 pt-5 sm:gap-6">
+                  {facts.map(({ value, label }, i) => (
                     <div key={label} className="enter" style={{ '--i': i + 1 } as React.CSSProperties}>
-                      <Icon className="mb-3 size-5 text-muted-foreground" aria-hidden />
                       <dt className="sr-only">{label}</dt>
-                      <dd className="text-3xl font-semibold tabular-nums tracking-tight">{value}</dd>
+                      <dd className="text-2xl font-medium tabular-nums tracking-tight">{value}</dd>
                       <dd className="text-sm text-muted-foreground">{label}</dd>
                     </div>
                   ))}
@@ -115,7 +114,7 @@ export default function ChatPage({ chat, docs }: { chat: ChatState; docs: Docume
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-3xl px-6 pb-6">
+        <div className="relative mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6 sm:pb-6">
           {showJump && messages.length > 0 && (
             <Button variant="outline" size="sm" className="absolute -top-11 left-1/2 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 rounded-full bg-background shadow-sm" onClick={() => scrollToBottom()}>
               <ArrowDown /> Latest

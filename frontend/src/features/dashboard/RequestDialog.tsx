@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { getJson, type Source } from '../../lib/api'
 import PassageList from './PassageList'
-import { pct, secs, type ReqRow } from './types'
+import { pct, reason, secs, type ReqRow } from './types'
 
 interface Props {
   row: ReqRow | undefined
@@ -40,13 +40,15 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
           <DialogHeader className="pr-8 text-left">
             <DialogTitle className="break-words text-xl font-medium leading-tight">{row.query}</DialogTitle>
             <DialogDescription>
-              {new Date(row.ts).toLocaleString()} · {pct(row.accuracy_pct)} grounded
+              {new Date(row.ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {pct(row.accuracy_pct)} grounded
             </DialogDescription>
             <dl className="flex flex-wrap gap-1.5 pt-1 text-xs tabular-nums">
               {[
-                ['Faith / Rel / Prec', `${pct(row.faithfulness_pct)} / ${pct(row.relevancy_pct)} / ${pct(row.precision_pct)}`],
-                ['Judge', row.judge_faithfulness != null ? `${row.judge_faithfulness.toFixed(0)} / ${(row.judge_relevancy ?? 0).toFixed(0)}` : 'pending…'],
-                ['Safety', row.guardrail_action === 'block' ? `blocked: ${row.guardrail_category}` : 'allowed'],
+                ['Faithfulness', pct(row.faithfulness_pct)],
+                ['Relevancy', pct(row.relevancy_pct)],
+                ['Precision', pct(row.precision_pct)],
+                ['Second opinion', row.judge_faithfulness != null ? `${pct(row.judge_faithfulness)} faithful, ${pct(row.judge_relevancy)} relevant` : 'pending…'],
+                ['Safety', row.guardrail_action === 'block' ? `Blocked: ${reason(row.guardrail_category)}` : 'Allowed'],
                 ['Speed', row.latency_ms != null ? secs(row.latency_ms) : '—'],
               ].map(([k, v]) => (
                 <div key={k} className="flex gap-1 rounded-md border px-2 py-1">
@@ -57,7 +59,7 @@ export default function RequestDialog({ row, onClose, onVote }: Props) {
             </dl>
           </DialogHeader>
 
-          <div className="min-h-0 space-y-4 overflow-y-auto pr-1" tabIndex={0} aria-label="Answer and passages">
+          <div className="fade-end min-h-0 space-y-4 overflow-y-auto pr-1" tabIndex={0} aria-label="Answer and passages">
             {!current && (
               <div className="space-y-2" aria-label="Loading">
                 <div className="h-4 w-full shimmer" />

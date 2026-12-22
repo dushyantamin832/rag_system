@@ -92,13 +92,13 @@ export default function DashboardPage() {
 
   return (
     <main
-      className="grid min-h-0 overflow-y-auto transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] lg:grid-cols-[1fr_var(--rail)] lg:overflow-hidden"
+      className="grid min-h-0 grid-cols-[minmax(0,1fr)] overflow-y-auto transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:overflow-hidden"
       style={{ '--rail': railOpen ? 'calc(15 / 85 * 100%)' : '0px' } as CSSProperties}
     >
       <div className="min-w-0 lg:overflow-y-auto">
         <div className="bg-band px-6 pb-8 pt-5">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-xl px-1 text-muted-foreground transition-colors focus-within:text-foreground">
+            <label className="flex min-w-[7rem] sm:min-w-[12rem] flex-1 items-center gap-2 rounded-xl px-1 text-muted-foreground transition-colors focus-within:text-foreground">
               <Search className="size-4 shrink-0" aria-hidden />
               <span className="sr-only">Search requests</span>
               <input
@@ -109,7 +109,7 @@ export default function DashboardPage() {
               />
             </label>
             <Button variant="ghost" onClick={refresh} disabled={refreshing} className="h-10 hover:bg-background/60">
-              <RotateCw className={refreshing ? 'animate-[spin-once_.6s_cubic-bezier(.3,.7,.2,1)_infinite]' : ''} /> Refresh
+              <RotateCw className={refreshing ? 'animate-[spin-once_.6s_cubic-bezier(.3,.7,.2,1)_infinite]' : ''} /> <span className="sr-only sm:not-sr-only">Refresh</span>
             </Button>
             <Button variant="ghost" onClick={() => setRailOpen(!railOpen)} className="hidden h-10 hover:bg-background/60 lg:inline-flex" aria-expanded={railOpen}>
               {railOpen ? <PanelRightClose /> : <PanelRightOpen />} Filters

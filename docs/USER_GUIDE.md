@@ -135,7 +135,7 @@ The sun/moon button at the bottom of the sidebar switches light and dark. Your c
 
 **What does "0% grounded" mean?** No sentence of the reply could be traced to the retrieved sections. Don't rely on that reply.
 
-**What does "pending…" under Judge mean?** The second AI opinion hasn't landed yet — it arrives a few seconds after the answer. Reload the dashboard row shortly.
+**What does "pending…" under Second opinion mean?** The second AI opinion hasn't landed yet — it arrives a few seconds after the answer. Reload the dashboard row shortly.
 
 **Why did my question get blocked?** Match your reply against the [decline table](#when-vyas-declines-to-answer). Most blocks are personal info or off-topic input.
 

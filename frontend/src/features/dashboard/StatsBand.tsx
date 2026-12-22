@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { WEAK, type Bucket, type Overview } from './types'
+import { WEAK } from '../../lib/format'
+import type { Bucket, Overview } from './types'
 
 function HourBars({ series }: { series: Bucket[] }) {
   // The last 7 hours ending now, empty hours included. Buckets are keyed by UTC hour ("YYYY-MM-DDTHH").
@@ -12,11 +13,14 @@ function HourBars({ series }: { series: Bucket[] }) {
   })
   const top = Math.max(1, ...hours.map((h) => h.requests))
   const max = top + (top % 2) // even, so the middle tick is a whole number
+  const quiet = hours.every((h) => !h.requests)
   return (
     <figure className="min-w-0">
       <figcaption className="mb-3 text-sm font-medium">Requests per hour</figcaption>
-      {series.length === 0 ? (
-        <p className="grid h-32 place-items-center text-sm text-muted-foreground">No requests yet</p>
+      {quiet ? (
+        <p className="grid h-32 place-items-center rounded-xl border border-dashed border-foreground/20 px-4 text-center text-sm text-muted-foreground">
+          No requests in the last {hours.length} hours
+        </p>
       ) : (
         <div className="flex h-32 gap-3">
           <div className="flex flex-col justify-between pb-5 text-[11px] tabular-nums text-muted-foreground" aria-hidden>
@@ -46,9 +50,11 @@ function HourBars({ series }: { series: Bucket[] }) {
           })}
         </div>
       )}
-      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span className="hatch inline-block h-2.5 w-4 rounded-sm border border-foreground/50" aria-hidden /> Average grounded below {WEAK}%
-      </p>
+      {hours.some((h) => h.avg_accuracy != null && h.avg_accuracy < WEAK) && (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span className="hatch-chip" aria-hidden /> Average grounded below {WEAK}%
+        </p>
+      )}
     </figure>
   )
 }
@@ -88,13 +94,13 @@ function Gauge({ value }: { value: number | null }) {
 
 function Stat({ value, label, action, onClick }: { value: string; label: string; action: string; onClick: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-1">
-      <p className="text-4xl font-medium tabular-nums tracking-tight">{value}</p>
-      <button type="button" onClick={onClick} className="press group flex items-center gap-2 text-left text-sm text-muted-foreground hover:text-foreground" aria-label={action}>
-        <span>{label}</span>
-        <ArrowRight className="size-4 shrink-0 text-foreground transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
-      </button>
-    </div>
+    <button type="button" onClick={onClick} title={action} className="press group self-start text-left">
+      <span className="flex items-center gap-2 text-4xl font-medium tabular-nums tracking-tight">
+        {value}
+        <ArrowRight className="size-5 shrink-0 text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
+      </span>
+      <span className="mt-1 block text-sm text-muted-foreground group-hover:text-foreground">{label}</span>
+    </button>
   )
 }
 

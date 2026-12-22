@@ -1,4 +1,5 @@
-import type { ReqRow } from './types'
+import { ChevronDown } from 'lucide-react'
+import { reason, type ReqRow } from './types'
 
 export interface Filters {
   search: string
@@ -46,12 +47,17 @@ export default function RequestFilters({ value, onChange, categories, shown, tot
       </div>
       <label className={label}>
         Block reason
-        <select value={value.category} onChange={(e) => set('category', e.target.value)} className={field}>
-          <option value="all">All</option>
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        <span className="relative">
+          <select value={value.category} onChange={(e) => set('category', e.target.value)} className={`${field} appearance-none pr-8 text-foreground`}>
+            <option value="all">All</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {reason(c)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2" aria-hidden />
+        </span>
       </label>
       <label className={label}>
         <span className="flex justify-between">

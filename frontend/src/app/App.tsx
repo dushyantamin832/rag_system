@@ -31,7 +31,7 @@ export default function App() {
       <BookIntro />
       {/* 15% navigation · 70% work area · 15% right rail (each page fills its own rail). */}
       <div
-        className="grid h-dvh grid-rows-[auto_1fr] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] lg:grid-cols-[var(--sidebar)_1fr] lg:grid-rows-1"
+        className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] lg:grid-cols-[var(--sidebar)_minmax(0,1fr)] lg:grid-rows-1"
         style={{ '--sidebar': collapsed ? '4.5rem' : 'max(13.5rem, 15%)' } as CSSProperties}
       >
         <header className="flex items-center gap-3 border-b px-4 py-3 lg:hidden">

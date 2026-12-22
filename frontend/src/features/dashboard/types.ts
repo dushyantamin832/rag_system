@@ -44,8 +44,13 @@ export interface GuardEvent {
   session_id: string
 }
 
-export const WEAK = 70 // a grounded score below this is hatched
-
 export const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+
+/** A guardrail category in plain words: "off_topic" becomes "Off topic". */
+export const reason = (category: string | null) => {
+  if (category === 'pii') return 'Personal info'
+  const words = (category ?? 'unknown').replaceAll('_', ' ')
+  return words[0].toUpperCase() + words.slice(1)
+}
 
 export const pct = (v: number | null | undefined) => (v == null ? '—' : `${v.toFixed(0)}%`)

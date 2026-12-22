@@ -82,25 +82,27 @@ export default function UploadDropzone({ upload, isUploading, variant = 'panel' 
       disabled={isUploading}
       {...drag}
       aria-label="Upload document. PDF, DOCX, TXT or MD, up to 50 MB. Click to browse or drop a file."
-      className={`press group flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed text-center active:scale-[0.98] disabled:cursor-progress ${
-        large ? 'px-6 py-10' : 'px-3 py-5'
+      className={`press group flex w-full items-center rounded-xl border border-dashed active:scale-[0.98] disabled:cursor-progress ${
+        large ? 'flex-col gap-3 px-6 py-10 text-center' : 'gap-2.5 px-2.5 py-3 text-left'
       } ${over ? 'border-foreground bg-tint' : 'border-input bg-background hover:border-foreground/50 hover:bg-accent/60'}`}
     >
       {input}
       <span
-        className={`grid place-items-center rounded-full bg-foreground text-background transition-transform duration-300 group-hover:-translate-y-0.5 ${large ? 'size-12' : 'size-9'} ${
+        className={`grid shrink-0 place-items-center rounded-full bg-foreground text-background transition-transform duration-300 group-hover:-translate-y-0.5 ${large ? 'size-12' : 'size-8'} ${
           over ? '-translate-y-1 scale-110' : ''
         }`}
         aria-hidden
       >
-        {isUploading ? <Loader2 className={`${large ? 'size-6' : 'size-[18px]'} animate-spin`} /> : <CloudUpload className={large ? 'size-6' : 'size-[18px]'} />}
+        {isUploading ? <Loader2 className={`${large ? 'size-6' : 'size-4'} animate-spin`} /> : <CloudUpload className={large ? 'size-6' : 'size-4'} />}
       </span>
-      <span className={`font-semibold ${large ? 'text-lg' : 'text-sm'}`}>{isUploading ? 'Uploading…' : over ? 'Drop to upload' : 'Upload document'}</span>
-      <span className="text-xs text-muted-foreground">
-        {large ? 'Drag a file here or ' : 'Drop a file or '}
-        <span className="font-medium text-foreground underline underline-offset-2">browse</span>
+      <span className={`flex min-w-0 flex-col ${large ? 'gap-1' : ''}`}>
+        <span className={`font-semibold ${large ? 'text-lg' : 'text-sm'}`}>{isUploading ? 'Uploading…' : over ? 'Drop to upload' : 'Upload document'}</span>
+        <span className="text-xs text-muted-foreground">
+          {large ? 'Drag a file here or ' : 'Drop a file or '}
+          <span className="font-medium text-foreground underline underline-offset-2">browse</span>
+        </span>
+        <span className="text-[11px] text-muted-foreground">PDF, DOCX, TXT, MD · <span className="whitespace-nowrap">up to 50 MB</span></span>
       </span>
-      <span className="text-[11px] text-muted-foreground">PDF, DOCX, TXT, MD · <span className="whitespace-nowrap">up to 50 MB</span></span>
     </button>
   )
 }

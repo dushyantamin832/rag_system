@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowUpDown } from 'lucide-react'
 import { forwardRef, useState, type CSSProperties } from 'react'
-import { secs, WEAK, type ReqRow } from './types'
+import { WEAK } from '../../lib/format'
+import { reason, secs, type ReqRow } from './types'
 
 export type ColumnKey = 'review' | 'up' | 'down' | 'blocked'
 
@@ -29,7 +30,7 @@ function Card({ row, selected, index, onOpen }: { row: ReqRow; selected: boolean
         <p className={`mt-1.5 line-clamp-2 break-words text-sm ${selected ? 'text-background/70' : 'text-muted-foreground'}`}>
           {blocked ? (
             <span className={`inline-flex items-center gap-1 ${selected ? '' : 'text-bad'}`}>
-              <AlertTriangle className="size-3.5" aria-hidden /> Blocked: {row.guardrail_category}
+              <AlertTriangle className="size-3.5" aria-hidden /> Blocked: {reason(row.guardrail_category)}
             </span>
           ) : (
             row.answer
@@ -41,7 +42,7 @@ function Card({ row, selected, index, onOpen }: { row: ReqRow; selected: boolean
             <span className="flex items-center gap-1.5">
               · {row.accuracy_pct.toFixed(0)}% grounded
               {row.accuracy_pct < WEAK && (
-                <span className="hatch inline-block h-2.5 w-4 rounded-sm border border-foreground/50 bg-background" title={`Below ${WEAK}%`} aria-hidden />
+                <span className="hatch-chip" title={`Below ${WEAK}%`} aria-hidden />
               )}
             </span>
           )}
@@ -86,7 +87,7 @@ export const Column = forwardRef<HTMLElement, ColumnProps>(function Column({ tit
       {sorted.length === 0 ? (
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <ol className="max-h-[44rem] space-y-3 overflow-y-auto p-0.5 pb-2">
+        <ol className="fade-end -mx-1 -mt-1 max-h-[44rem] space-y-3 overflow-y-auto px-1 pt-1">
           {sorted.map((r, i) => (
             <Card key={r.id} row={r} index={i} selected={r.id === selectedId} onOpen={() => onOpen(r.id)} />
           ))}

@@ -24,7 +24,7 @@ export default function MetricStrip({ overview }: { overview: Overview | null })
         </div>
       ))}
       {plain.map(([label, value, sub, tip]) => (
-        <div key={label} className="bg-card p-4">
+        <div key={label} className="bg-card p-4 last:col-span-2 md:last:col-span-1">
           <p className="text-xs font-medium text-muted-foreground">
             {label}
             <InfoTip text={tip} />

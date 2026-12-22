@@ -2,6 +2,7 @@ import { AlertCircle, ThumbsDown, ThumbsUp } from 'lucide-react'
 import AnswerText from '../../components/AnswerText'
 import WaveLoader from '../../components/WaveLoader'
 import type { Message } from '../../lib/api'
+import { WEAK } from '../../lib/format'
 
 interface Props {
   message: Message
@@ -32,9 +33,12 @@ export default function MessageView({ message, onVote }: Props) {
         <div className="flex items-center gap-1 border-t pt-3 text-sm">
           {message.accuracy_pct != null && (
             <span
-              className="mr-auto animate-in fade-in zoom-in-95 rounded-full bg-good/10 px-2.5 py-1 text-xs font-medium tabular-nums text-good"
+              className={`mr-auto inline-flex animate-in items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums fade-in zoom-in-95 ${
+                message.accuracy_pct < WEAK ? 'bg-tint text-foreground' : 'bg-good/10 text-good'
+              }`}
               title="How closely the answer matches the retrieved passages"
             >
+              {message.accuracy_pct < WEAK && <span className="hatch-chip" aria-hidden />}
               {message.accuracy_pct.toFixed(0)}% grounded
             </span>
           )}

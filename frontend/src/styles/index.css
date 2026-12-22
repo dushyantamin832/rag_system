@@ -42,11 +42,11 @@
     --popover-foreground: 240 6% 10%;
     --primary: 240 6% 10%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 60 5% 96%;
+    --secondary: 240 5% 96%;
     --secondary-foreground: 240 6% 10%;
-    --muted: 60 5% 96%;
+    --muted: 240 5% 96%;
     --muted-foreground: 240 4% 42%;
-    --accent: 60 5% 95%;
+    --accent: 240 5% 96%;
     --accent-foreground: 240 6% 10%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
@@ -54,9 +54,9 @@
     --input: 240 5% 84%;
     --ring: 240 6% 10%;
     --radius: 0.75rem;
-    --reader: 60 9% 98%;
+    --reader: 240 5% 98%;
     --band: 240 5% 95%;
-    --tint: 60 5% 94%;
+    --tint: 240 5% 93%;
     --good: 152 60% 30%;
     --bad: 0 72% 45%;
     --chart-2: hsl(240 4% 60%);
@@ -129,6 +129,16 @@
   /* Diagonal hatching, used for bars that need attention. */
   .hatch {
     background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / 0.55) 0 1.5px, transparent 1.5px 6px);
+  }
+  /* The small swatch that marks a weak score beside its number. */
+  .hatch-chip {
+    @apply inline-block h-2.5 w-4 shrink-0 rounded-[2px] border border-foreground/50 bg-background;
+    background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / 0.6) 0 1px, transparent 1px 3.5px);
+  }
+  /* A scrolling list fades out at its end instead of cutting a card in half. */
+  .fade-end {
+    @apply pb-8;
+    mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
   }
   /* Staggered entrance: set --i on each item. */
   .enter {

@@ -1,3 +1,5 @@
+export const WEAK = 70 // a grounded score below this is hatched
+
 export function formatBytes(bytes: number): string {
   if (!bytes) return '0 B'
   const i = Math.floor(Math.log(bytes) / Math.log(1024))

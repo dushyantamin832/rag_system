@@ -1,6 +1,7 @@
 // Run: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { reason } from '../src/features/dashboard/types.ts'
 import { reflow, splitFences } from '../src/lib/format.ts'
 import { readSse } from '../src/lib/sse.ts'
 
@@ -41,4 +42,8 @@ test('a citation after a curl command stays out of the code', () => {
     { code: true, text: 'curl -d "x"' },
     { code: false, text: '(Document 3: a.pdf)' },
   ])
+})
+
+test('reason puts guardrail categories in plain words', () => {
+  assert.deepEqual(['off_topic', 'pii', null].map(reason), ['Off topic', 'Personal info', 'Unknown'])
 })
